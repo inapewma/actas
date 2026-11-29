@@ -1,0 +1,60 @@
+# Gestión de resultados y acuerdos · CEIA INAPEWMA Coronel
+
+- `index.html`: la plataforma (un solo archivo; se puede abrir directo o publicar en GitHub Pages).
+- `apps-script/Code.gs`: el código para guardar los datos en una Hoja de cálculo de Google.
+
+Los datos siempre quedan guardados en el navegador. Hay dos destinos más, y los dos son opcionales:
+
+| Destino | Para qué sirve | Cuándo guarda |
+| --- | --- | --- |
+| Google Apps Script (Hoja de cálculo) | Que todos los equipos (dirección y docentes) vean y modifiquen los mismos datos | Después de cada cambio, automáticamente |
+| GitHub | Historial de versiones del archivo de datos, un commit por cada guardado | Con el botón, o cada 20 segundos si activa la opción automática |
+
+## 1. Conectar Google Apps Script
+
+1. Cree una Hoja de cálculo nueva en Google Drive (por ejemplo, «Reuniones CEIA INAPEWMA»).
+2. Abra **Extensiones › Apps Script**, borre el contenido de `Code.gs` y pegue el contenido de `apps-script/Code.gs`. Guarde.
+3. En la barra superior elija la función **inicializar** y pulse **Ejecutar**. Autorice los permisos que pide Google.
+   Si creó el script directamente en script.google.com (sin una hoja), también funciona: el script crea en su Drive la hoja «Reuniones CEIA INAPEWMA Coronel (datos)» y la usa siempre.
+4. Abra **Ver › Registros de ejecución**: allí aparecen la dirección de la hoja con los datos y la línea `Clave para la plataforma: …`. Copie esa clave.
+5. Pulse **Implementar › Nueva implementación**, tipo **Aplicación web**:
+   - Ejecutar como: **Yo**
+   - Quién tiene acceso: **Cualquier persona**
+6. Copie la **URL de la aplicación web** (termina en `/exec`).
+7. En la plataforma, ingrese como administrador, pulse **Guardado** en la barra superior, pegue la URL y la clave, y pulse **Probar conexión** y luego **Guardar ahora**.
+
+La Hoja tendrá una pestaña oculta `_estado` (los datos completos; no la edite) y cuatro pestañas legibles que se regeneran en cada guardado: **Integrantes**, **Reuniones**, **Tareas** y **Firmas**. Las claves de acceso no se copian a esas pestañas.
+
+### Para que los docentes vean los mismos datos
+
+La configuración de la ventana «Guardado» queda solo en el navegador del administrador. Para que cualquier equipo use la misma Hoja, escriba la URL y la clave dentro de `index.html`, al comienzo del script:
+
+```js
+const DEFAULT_SYNC_CONFIG = {
+    appsScriptUrl: 'https://script.google.com/macros/s/…/exec',
+    appsScriptKey: 'la-clave-del-registro',
+    ...
+```
+
+Desde ese momento cada equipo carga la versión de la Hoja al abrir la página, cada 60 segundos y al volver a la pestaña. Si dos personas guardan al mismo tiempo, la plataforma descarga la versión más reciente y vuelve a aplicar sus cambios, así que ninguno se pierde.
+
+Si cambia el código del script, use **Implementar › Gestionar implementaciones › Editar › Nueva versión** para que la misma URL tome los cambios.
+
+## 2. Conectar GitHub
+
+1. Cree un repositorio **privado** (por ejemplo `reuniones-datos`). El archivo de datos incluye las claves de la nómina, así que no lo guarde en un repositorio público.
+2. En GitHub vaya a **Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token**:
+   - Repository access: solo ese repositorio
+   - Permissions › Repository › **Contents: Read and write**
+3. En la plataforma, ventana **Guardado**, complete usuario u organización, repositorio, rama (`main`), ruta (`datos/estado-reuniones.json`) y el token.
+4. Use **Guardar datos en GitHub**, **Cargar desde GitHub** o **Subir copia HTML** (deja una copia completa de la página en `respaldos/`).
+
+El token queda guardado solo en ese navegador; nunca lo escriba dentro de `index.html`.
+
+## 3. Publicar la página (opcional)
+
+Puede subir `index.html` a un repositorio y activar **Settings › Pages** para tener una dirección web. Si lo hace con la URL y la clave de Apps Script escritas en el archivo, cualquier persona que abra la página puede leer y modificar los datos; use un repositorio privado con Pages para miembros de la organización, o comparta el enlace solo con el equipo.
+
+## Advertencia sobre seguridad
+
+El inicio de sesión se verifica en el navegador y las claves se guardan sin cifrar. Sirve para ordenar el trabajo interno, no para proteger información sensible. Si la plataforma va a manejar datos personales de estudiantes, conviene mover el inicio de sesión al Apps Script (por ejemplo, con cuentas de Google del establecimiento).

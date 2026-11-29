@@ -1,0 +1,2983 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de resultados y acuerdos · CEIA INAPEWMA Coronel</title>
+    <meta name="description" content="Plataforma interna del CEIA INAPEWMA Coronel para registrar reuniones, acuerdos, tareas y firmas de acta.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+/* Hallmark · v2.0.0 · redesign: full · shape: app screen · scope: app · theme: brand (INAPEWMA red #D3141B and the logo palette, kept) · deal: none, brand kept · posture: restrained · type: Source Serif 4 600 for titles, Public Sans 400/600 for the UI · signature: the compliance semáforo, one bar split into al día, en plazo, por vencer and atrasados · sweep: manual, sloplint not run (Node is not installed on this machine) */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, an app shell is a top bar and tabs on purpose; the semáforo bar and the serif acta titles carry what is specific to this school */
+/* Hallmark · answered F16 · the PDF block keeps hex values because html2canvas, used by html2pdf, cannot parse oklch() */
+
+/* ------------------------------------------------------------------
+   Tokens
+   ------------------------------------------------------------------ */
+:root {
+    --hue: 27;
+    --color-paper: oklch(97.6% 0.006 27);
+    --color-paper-2: oklch(94.8% 0.009 27);
+    --color-paper-3: oklch(91.5% 0.011 27);
+    --color-surface: oklch(99.4% 0.003 27);
+    --color-rule: oklch(89.5% 0.01 27);
+    --color-rule-strong: oklch(80% 0.012 27);
+    --color-ink: oklch(21% 0.012 27);
+    --color-ink-2: oklch(37% 0.012 27);
+    --color-ink-3: oklch(47% 0.011 27);
+    --color-accent: oklch(56.7% 0.218 27.6);
+    --color-accent-hover: oklch(48% 0.19 27);
+    --color-accent-ink: oklch(99% 0.004 27);
+    --color-accent-soft: oklch(95.5% 0.028 27);
+    --color-focus: oklch(56% 0.2 27);
+    --color-ok: oklch(56% 0.13 152);
+    --color-ok-soft: oklch(95.5% 0.035 152);
+    --color-ok-line: oklch(84% 0.08 152);
+    --color-ok-ink: oklch(37% 0.09 152);
+    --color-warn: oklch(77% 0.15 75);
+    --color-warn-soft: oklch(96.5% 0.045 85);
+    --color-warn-line: oklch(86% 0.1 80);
+    --color-warn-ink: oklch(43% 0.1 60);
+    --color-danger-ink: oklch(46% 0.18 27);
+    --color-danger-line: oklch(84% 0.08 27);
+    --color-neutral-seg: oklch(78% 0.012 27);
+    --color-overlay: oklch(20% 0.012 27 / 0.55);
+    --shadow: 0 1px 2px oklch(20% 0.01 27 / 0.06);
+
+    /* Paleta del logo institucional (valores propios de la marca) */
+    --brand-red: #D3141B;
+    --brand-yellow: #E3B505;
+    --brand-blue: #0095D9;
+    --brand-green: #7AC143;
+    --brand-grey: #4D4D4F;
+    --brand-white: #FFFFFF;
+
+    --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-title: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-wordmark: 'Public Sans', Arial, sans-serif;
+
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.35rem;
+    --text-2xl: 1.62rem;
+    --text-3xl: 1.94rem;
+    --text-figure: 3.5rem;
+
+    --space-3xs: 2px;
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+    --space-3xl: 96px;
+
+    --radius-sm: 7px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --control-h: 38px;
+    --container: 1240px;
+
+    --dur-micro: 120ms;
+    --dur-short: 220ms;
+    --dur-long: 420ms;
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+    --z-sticky-nav: 300;
+    --z-modal: 400;
+    --z-toast: 500;
+}
+
+/* Bloque de color del acta PDF: html2canvas no interpreta oklch(), por eso hex. */
+.acta-doc {
+    --pdf-paper: #FFFFFF;
+    --pdf-ink: #221a19;
+    --pdf-ink-2: #4a4140;
+    --pdf-ink-3: #6b6261;
+    --pdf-rule: #d9d2d0;
+    --pdf-well: #f7f4f3;
+    --pdf-accent: #D3141B;
+    --pdf-accent-ink: #FFFFFF;
+    --pdf-ok-bg: #e3f4e8;
+    --pdf-ok-ink: #1f6b3a;
+    --pdf-ok-line: #a6d9b5;
+    --pdf-warn-bg: #fdf1d6;
+    --pdf-warn-ink: #7a4d09;
+    --pdf-warn-line: #f0cf7f;
+    --pdf-danger-bg: #fbe3e3;
+    --pdf-danger-ink: #a8101a;
+    --pdf-danger-line: #f0a8a8;
+    --pdf-neutral-bg: #f1edec;
+    --pdf-font: 'Public Sans', Arial, sans-serif;
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 120px; }
+body {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--text-md);
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+}
+h1, h2, h3, h4 {
+    margin: 0;
+    font-family: var(--font-title);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--color-ink);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    min-width: 0;
+}
+h4 { font-family: var(--font-ui); font-size: var(--text-md); letter-spacing: 0; line-height: 1.4; }
+p { margin: 0; text-wrap: pretty; }
+ul { margin: 0; padding: 0; list-style: none; }
+code { font-family: inherit; }
+::selection { background: var(--color-accent-soft); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+input[type="checkbox"] { accent-color: var(--color-accent); width: 18px; height: 18px; flex-shrink: 0; }
+.hidden { display: none !important; }
+.capitalize { text-transform: capitalize; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--color-ink-3); }
+.small { font-size: var(--text-sm); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.fa-solid, .fa-regular { flex-shrink: 0; }
+
+/* ------------------------------------------------------------------
+   Controles
+   ------------------------------------------------------------------ */
+.btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: var(--control-h);
+    padding: 0 var(--space-md);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: 600 var(--text-sm)/1.1 var(--font-ui);
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn::before { content: ''; position: absolute; inset: -3px 0; }
+.btn:hover { background: var(--color-paper-2); border-color: var(--color-ink-3); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn-primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.btn-primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); color: var(--color-accent-ink); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--color-ink-2); }
+.btn-ghost:hover { background: var(--color-paper-2); border-color: transparent; color: var(--color-ink); }
+.btn-ok { color: var(--color-ok-ink); border-color: var(--color-ok-line); }
+.btn-ok:hover { background: var(--color-ok-soft); border-color: var(--color-ok); color: var(--color-ok-ink); }
+.btn-lg { min-height: 44px; padding: 0 var(--space-lg); font-size: var(--text-md); }
+.btn-icon { width: var(--control-h); padding: 0; }
+.btn-block { width: 100%; }
+.link-btn {
+    display: inline-flex; align-items: center; gap: var(--space-2xs);
+    min-height: 32px; padding: 0; border: 0; background: none;
+    color: var(--color-danger-ink); font: 600 var(--text-sm)/1.2 var(--font-ui);
+    cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px;
+    transition: text-decoration-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.link-btn:hover { text-decoration-color: currentColor; }
+.link-btn.quiet { color: var(--color-ink-3); }
+.link-btn.quiet:hover { color: var(--color-danger-ink); }
+
+.field { display: grid; gap: var(--space-2xs); min-width: 0; }
+.label { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); }
+.help { font-size: var(--text-sm); color: var(--color-ink-3); min-height: 1lh; }
+.input {
+    width: 100%;
+    min-height: var(--control-h);
+    padding: 0 var(--space-sm);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font: 400 var(--text-md)/1.4 var(--font-ui);
+    transition: border-color var(--dur-micro) var(--ease-out);
+}
+textarea.input { padding: var(--space-xs) var(--space-sm); resize: vertical; min-height: 64px; }
+select.input { padding-right: var(--space-xs); }
+.input::placeholder { color: var(--color-ink-3); opacity: 0.85; }
+.input:hover { border-color: var(--color-ink-3); }
+.input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -1px; border-color: var(--color-focus); }
+.input:disabled { opacity: 0.55; cursor: not-allowed; }
+.input-sm { min-height: 32px; font-size: var(--text-sm); width: auto; }
+.check-line { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); cursor: pointer; min-height: 32px; }
+
+.segmented { display: inline-flex; gap: var(--space-3xs); padding: 3px; border-radius: calc(var(--radius-sm) + 3px); background: var(--color-paper-3); }
+.segmented button {
+    min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--color-ink-2); font: 600 var(--text-sm)/1 var(--font-ui); cursor: pointer;
+    transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.segmented button:hover { color: var(--color-ink); }
+.segmented button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow); }
+
+/* ------------------------------------------------------------------
+   Estructura
+   ------------------------------------------------------------------ */
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--space-lg); }
+.stack { display: grid; gap: var(--space-xl); }
+.stack-sm { display: grid; gap: var(--space-md); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
+.well { background: var(--color-paper-2); border-radius: var(--radius-lg); padding: var(--space-lg); }
+
+.page-head {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: var(--space-md); padding-bottom: var(--space-lg); border-bottom: 1px solid var(--color-rule);
+}
+.page-head > div { min-width: 0; }
+.page-head h2 { font-size: var(--text-3xl); max-width: 30ch; }
+.page-head .lede { margin-top: var(--space-2xs); color: var(--color-ink-3); max-width: 70ch; }
+.kicker { display: block; margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-danger-ink); }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.section-head h3 { font-size: var(--text-xl); max-width: 40ch; }
+.count { font-size: var(--text-sm); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+
+/* Login */
+.login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.login-brand {
+    display: flex; flex-direction: column; justify-content: center; gap: var(--space-lg);
+    padding: var(--space-2xl) clamp(var(--space-lg), 6vw, var(--space-3xl));
+    background: var(--color-paper-2); border-right: 1px solid var(--color-rule);
+}
+.login-brand .logo { width: min(260px, 70%); margin: 0; }
+.login-brand h1 { font-size: clamp(2.2rem, 3.4vw, 3.2rem); max-width: 16ch; letter-spacing: -0.02em; }
+.login-brand p { color: var(--color-ink-2); font-size: var(--text-lg); max-width: 34ch; }
+.login-brand .place { font-size: var(--text-sm); font-weight: 600; color: var(--color-danger-ink); }
+.login-main { display: flex; align-items: center; justify-content: center; padding: var(--space-2xl) var(--space-lg); }
+.login-card { width: 100%; max-width: 24rem; display: grid; gap: var(--space-lg); }
+.login-card h2 { font-size: var(--text-2xl); }
+.login-form { display: grid; gap: var(--space-md); }
+.login-quick { display: grid; gap: var(--space-xs); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
+.login-quick .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+
+/* App shell */
+#app-shell.flex { display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-surface); border-bottom: 1px solid var(--color-rule); }
+.topbar-row { display: flex; align-items: center; gap: var(--space-md); min-height: 68px; }
+.brand { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.brand .logo { width: 74px; margin: 0; }
+.brand-text { display: grid; min-width: 0; border-left: 1px solid var(--color-rule); padding-left: var(--space-sm); }
+.brand-text small { font-size: var(--text-sm); color: var(--color-ink-3); }
+.brand-text strong { font-family: var(--font-title); font-size: var(--text-lg); font-weight: 600; line-height: 1.2; }
+.topbar-spacer { flex: 1; }
+.topbar-actions { display: flex; align-items: center; gap: var(--space-2xs); }
+.user-block { text-align: right; line-height: 1.25; padding-right: var(--space-xs); }
+.user-block strong { display: block; font-size: var(--text-sm); }
+.user-block span { font-size: var(--text-sm); color: var(--color-ink-3); }
+.sync-chip { font-weight: 400; color: var(--color-ink-3); }
+.sync-chip[data-state="ok"] i { color: var(--color-ok); }
+.sync-chip[data-state="saving"] i { color: var(--color-ink-3); }
+.sync-chip[data-state="error"] { color: var(--color-danger-ink); }
+.sync-chip[data-state="off"] i { color: var(--color-ink-3); }
+.tabs { display: flex; gap: var(--space-2xs); overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--color-rule); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+    position: relative; display: inline-flex; align-items: center; gap: var(--space-xs);
+    min-height: 46px; padding: 0 var(--space-sm); border: 0; background: none;
+    color: var(--color-ink-3); font: 600 var(--text-sm)/1 var(--font-ui); white-space: nowrap; cursor: pointer;
+    transition: color var(--dur-micro) var(--ease-out);
+}
+.tab::after {
+    content: ''; position: absolute; left: var(--space-sm); right: var(--space-sm); bottom: -1px; height: 2px;
+    background: var(--color-accent); transform: scaleX(0); transform-origin: left;
+    transition: transform var(--dur-short) var(--ease-out);
+}
+.tab:hover { color: var(--color-ink); }
+.tab[aria-selected="true"] { color: var(--color-ink); }
+.tab[aria-selected="true"]::after { transform: scaleX(1); }
+.tab:focus-visible { outline-offset: -2px; }
+.main { flex: 1; padding-block: var(--space-xl) var(--space-2xl); }
+
+/* Tablas */
+.table-wrap { overflow-x: auto; }
+.data { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
+.data th {
+    padding: var(--space-sm) var(--space-md); text-align: left; white-space: nowrap;
+    font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3);
+    border-bottom: 1px solid var(--color-rule-strong);
+}
+.data td { padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule); vertical-align: top; overflow-wrap: anywhere; }
+.data th:first-child, .data td:first-child { padding-left: 0; }
+.data th:last-child, .data td:last-child { padding-right: 0; }
+.data .right { text-align: right; }
+.data .nowrap { white-space: nowrap; }
+.data tbody tr { transition: background-color var(--dur-micro) var(--ease-out); }
+.data tbody tr:hover { background: var(--color-paper-2); }
+.cell-strong { font-weight: 600; color: var(--color-ink); }
+.cell-sub { display: block; margin-top: var(--space-3xs); font-size: var(--text-sm); color: var(--color-ink-3); }
+.cell-mine { color: var(--color-danger-ink); }
+.user-code { display: inline-block; padding: 1px var(--space-xs); border-radius: var(--radius-sm); background: var(--color-paper-3); font-size: var(--text-sm); }
+.warn-text { color: var(--color-warn-ink); font-weight: 600; }
+.empty-row td { padding: var(--space-xl) 0; text-align: center; color: var(--color-ink-3); }
+.verifier { display: inline-flex; align-items: flex-start; gap: var(--space-xs); }
+.verifier i { color: var(--color-accent); margin-top: 4px; font-size: var(--text-sm); }
+
+@media (max-width: 48rem) {
+    .data.stackable thead { display: none; }
+    .data.stackable, .data.stackable tbody, .data.stackable tr, .data.stackable td { display: block; width: 100%; }
+    .data.stackable tr { padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule-strong); }
+    .data.stackable tbody tr:hover { background: none; }
+    .data.stackable td { border: 0; padding: var(--space-2xs) 0; }
+    .data.stackable td[data-label]::before { content: attr(data-label); display: block; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-3); }
+    .data.stackable .right { text-align: left; }
+}
+
+/* Estados */
+.badge {
+    display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 2px var(--space-xs);
+    border: 1px solid transparent; border-radius: 999px;
+    font-size: var(--text-sm); font-weight: 600; line-height: 1.4; white-space: nowrap;
+}
+.badge-ok { background: var(--color-ok-soft); color: var(--color-ok-ink); border-color: var(--color-ok-line); }
+.badge-warn { background: var(--color-warn-soft); color: var(--color-warn-ink); border-color: var(--color-warn-line); }
+.badge-danger { background: var(--color-accent-soft); color: var(--color-danger-ink); border-color: var(--color-danger-line); }
+.badge-neutral { background: var(--color-paper-2); color: var(--color-ink-2); border-color: var(--color-rule); }
+
+.meter { height: 6px; border-radius: 999px; background: var(--color-paper-3); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--color-ok); border-radius: inherit; }
+.meter-label { display: flex; justify-content: space-between; gap: var(--space-xs); margin-bottom: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+
+/* Firma: semáforo de cumplimiento */
+.semaforo { display: grid; gap: var(--space-lg); }
+.semaforo-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm) var(--space-md); }
+.figure { font: 600 var(--text-figure)/1 var(--font-ui); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.semaforo-figure p { color: var(--color-ink-2); max-width: 46ch; }
+.semaforo-bar { display: flex; gap: 3px; height: 16px; }
+.seg { min-width: 6px; border-radius: 4px; }
+.seg-ok, .swatch-ok { background: var(--color-ok); }
+.seg-ontrack, .swatch-ontrack { background: var(--color-neutral-seg); }
+.seg-warn, .swatch-warn { background: var(--color-warn); }
+.seg-danger, .swatch-danger { background: var(--color-accent); }
+.seg-empty { flex: 1; background: var(--color-paper-3); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-xs); }
+
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.stats.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat { padding: 0 var(--space-lg); border-left: 1px solid var(--color-rule); min-width: 0; }
+.stat:first-child { padding-left: 0; border-left: 0; }
+.stat:last-child { padding-right: 0; }
+.stat dt { display: flex; align-items: center; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink-2); white-space: nowrap; }
+.stat dd { margin: var(--space-2xs) 0 0; font: 600 var(--text-3xl)/1.1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.stat dd.is-ok { color: var(--color-ok-ink); }
+.stat dd.is-warn { color: var(--color-warn-ink); }
+.stat dd.is-danger { color: var(--color-danger-ink); }
+.stat p { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-3); }
+@media (max-width: 48rem) {
+    .stats, .stats.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-lg); }
+    .stat { padding: 0 var(--space-md); }
+    .stat:nth-child(odd) { padding-left: 0; border-left: 0; }
+    .stats.cols-3 .stat:nth-child(3) { padding-left: 0; border-left: 0; }
+}
+
+/* Avisos */
+.notice {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg); border-radius: var(--radius-md); background: var(--color-accent-soft);
+}
+.notice-body { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; }
+.notice-body > i { font-size: var(--text-xl); color: var(--color-accent); }
+.notice strong { display: block; }
+.notice p { font-size: var(--text-sm); color: var(--color-ink-2); }
+.notice-ok { background: var(--color-ok-soft); }
+.notice-ok .notice-body > i { color: var(--color-ok); }
+
+/* Formularios de administración */
+.form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: var(--space-md); align-items: end; }
+.form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--space-3xs) var(--space-md); }
+.check {
+    display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: var(--space-2xs) var(--space-xs);
+    border-radius: var(--radius-sm); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out);
+}
+.check:hover { background: var(--color-paper-3); }
+.check > div { min-width: 0; }
+.check strong { display: block; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.check span { font-size: var(--text-sm); color: var(--color-ink-3); }
+.matrix { min-width: 1020px; }
+.matrix td { padding: var(--space-sm); }
+.matrix td:first-child { padding-left: 0; }
+.matrix tbody tr:hover { background: none; }
+.matrix .agreement-cell { background: var(--color-paper-2); border-radius: 0; padding-left: var(--space-sm); }
+.matrix .cell-tools { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-xs); }
+.task-input { display: flex; align-items: flex-start; gap: var(--space-2xs); }
+.actions-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
+
+/* Historial */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
+.card {
+    display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-lg);
+    padding: var(--space-lg); border: 1px solid var(--color-rule); border-radius: var(--radius-lg); background: var(--color-surface);
+    transition: border-color var(--dur-micro) var(--ease-out);
+}
+.card:hover { border-color: var(--color-rule-strong); }
+.card-meta { display: flex; justify-content: space-between; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-3); margin-bottom: var(--space-xs); }
+.card-meta .type { color: var(--color-danger-ink); font-weight: 600; }
+.card h3 { font-size: var(--text-lg); line-height: 1.3; margin-bottom: var(--space-md); }
+.card-actions { display: flex; gap: var(--space-xs); }
+.card-actions .btn:first-child { flex: 1; }
+.empty { padding: var(--space-2xl) 0; text-align: center; color: var(--color-ink-3); }
+
+/* Modales */
+.modal { position: fixed; inset: 0; z-index: var(--z-modal); display: none; align-items: center; justify-content: center; padding: var(--space-md); background: var(--color-overlay); }
+.modal.flex { display: flex; }
+.dialog {
+    width: 100%; max-width: 28rem; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--color-surface); border: 1px solid var(--color-rule); border-radius: var(--radius-lg);
+}
+.modal.flex .dialog { animation: dialog-in var(--dur-long) var(--ease-out); }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dialog-wide { max-width: 50rem; }
+.dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); padding: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
+.dialog-head h3 { font-size: var(--text-xl); }
+.dialog-head p { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-3); }
+.dialog-body { display: grid; gap: var(--space-md); padding: var(--space-lg); overflow-y: auto; }
+.dialog-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); padding: var(--space-md) var(--space-lg); border-top: 1px solid var(--color-rule); background: var(--color-paper-2); }
+.email-meta { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-ink-3); }
+.email-meta span { color: var(--color-ink); }
+.email-body { padding-top: var(--space-md); border-top: 1px solid var(--color-rule); color: var(--color-ink-2); display: grid; gap: var(--space-sm); }
+.cred { display: grid; gap: var(--space-2xs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); background: var(--color-paper-2); font-variant-numeric: tabular-nums; }
+.agreement { padding-block: var(--space-md); border-top: 1px solid var(--color-rule); }
+.agreement:first-child { border-top: 0; padding-top: 0; }
+.agreement h4 { margin-bottom: var(--space-sm); }
+.agreement h4 span { color: var(--color-danger-ink); }
+.task-list li { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) 0 var(--space-sm) var(--space-md); border-left: 2px solid var(--color-rule); }
+.task-list li + li { margin-top: var(--space-xs); }
+.task-list .task-text { min-width: 0; flex: 1 1 20rem; }
+.task-list .task-text p { font-size: var(--text-sm); color: var(--color-ink-3); margin-top: var(--space-3xs); }
+
+/* Guardado y respaldo */
+.sync-section { display: grid; gap: var(--space-md); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
+.sync-section:first-child { padding-top: 0; border-top: 0; }
+.sync-section h4 { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-lg); }
+.sync-section h4 i { color: var(--color-ink-3); }
+.sync-section > p { font-size: var(--text-sm); color: var(--color-ink-3); max-width: 70ch; }
+.status-line { font-size: var(--text-sm); color: var(--color-ink-3); min-height: 1lh; }
+.status-line[data-state="ok"] { color: var(--color-ok-ink); }
+.status-line[data-state="error"] { color: var(--color-danger-ink); }
+.file-input { font: 400 var(--text-sm)/1.4 var(--font-ui); color: var(--color-ink-2); }
+.file-input::file-selector-button {
+    margin-right: var(--space-sm); min-height: 32px; padding: 0 var(--space-sm); border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: 600 var(--text-sm)/1 var(--font-ui); cursor: pointer;
+}
+
+/* Notificaciones */
+#toast-container { position: fixed; top: var(--space-md); right: var(--space-md); z-index: var(--z-toast); display: flex; flex-direction: column; gap: var(--space-xs); width: min(24rem, calc(100% - 2 * var(--space-md))); pointer-events: none; }
+.toast {
+    display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md); background: var(--color-ink); color: var(--color-paper);
+    font-size: var(--text-sm); font-weight: 600; pointer-events: auto;
+    animation: toast-in var(--dur-short) var(--ease-out);
+    transition: opacity var(--dur-short) var(--ease-in), transform var(--dur-short) var(--ease-in);
+}
+.toast.is-leaving { opacity: 0; transform: translateY(-4px); }
+.toast-success { background: var(--color-ok-ink); color: var(--color-accent-ink); }
+.toast-error { background: var(--color-danger-ink); color: var(--color-accent-ink); }
+.toast-warning { background: var(--color-warn-ink); color: var(--color-accent-ink); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* Contenedor del PDF */
+.pdf-wrapper { position: fixed; inset: 0; z-index: var(--z-modal); overflow: auto; padding: var(--space-lg); background: var(--color-overlay); }
+.pdf-wrapper .acta-doc { margin-inline: auto; background: var(--pdf-paper); }
+
+/* Logo */
+.logo { display: block; height: auto; margin-inline: auto; user-select: none; }
+
+/* Responsivo */
+@media (max-width: 75rem) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .form-grid .btn { grid-column: 1 / -1; }
+}
+@media (max-width: 60rem) {
+    .login { grid-template-columns: minmax(0, 1fr); }
+    .login-brand { border-right: 0; border-bottom: 1px solid var(--color-rule); padding: var(--space-xl) var(--space-lg); gap: var(--space-md); }
+    .login-brand .logo { width: 170px; }
+    .login-main { padding: var(--space-xl) var(--space-lg); }
+    .user-block, .brand-text small, .hide-narrow { display: none; }
+    .form-grid-3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+    .container { padding-inline: var(--space-md); }
+    .cards, .form-grid, .grid-2 { grid-template-columns: minmax(0, 1fr); }
+    .brand-text { display: none; }
+    .page-head h2 { font-size: var(--text-2xl); }
+    .figure { font-size: var(--text-3xl); }
+    .btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+    </style>
+</head>
+<body>
+
+    <div id="toast-container" role="status" aria-live="polite"></div>
+
+    <!-- =====================================================================
+         1. INICIO DE SESIÓN
+         ===================================================================== -->
+    <section id="login-view" class="login" aria-label="Inicio de sesión">
+        <div class="login-brand">
+            <div id="login-logo-container"></div>
+            <span class="place">CEIA INAPEWMA, Coronel</span>
+            <h1>Gestión de resultados y acuerdos</h1>
+            <p>Plataforma interna de seguimiento de compromisos y actas.</p>
+        </div>
+
+        <div class="login-main">
+            <div class="login-card">
+                <h2>Ingresar al sistema</h2>
+                <form id="login-form" class="login-form">
+                    <div class="field">
+                        <label for="login-username" class="label">Nombre de usuario</label>
+                        <input id="login-username" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ej.: administrador o c.rojas" class="input">
+                    </div>
+                    <div class="field">
+                        <label for="login-password" class="label">Clave de acceso</label>
+                        <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña" class="input">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg btn-block">
+                        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Ingresar al sistema
+                    </button>
+                </form>
+
+                <div class="login-quick">
+                    <span class="label">Accesos rápidos de prueba</span>
+                    <div class="grid">
+                        <button type="button" onclick="quickFillLogin('administrador', 'admin123')" class="btn">
+                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Administrador
+                        </button>
+                        <button type="button" onclick="quickFillLogin('c.rojas', '123')" class="btn">
+                            <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i> Docente (C. Rojas)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         2. APLICACIÓN PRINCIPAL
+         ===================================================================== -->
+    <div id="app-shell" class="hidden">
+        <header class="topbar">
+            <div class="container topbar-row">
+                <div class="brand">
+                    <div id="header-logo-container"></div>
+                    <div class="brand-text">
+                        <small>CEIA INAPEWMA Coronel</small>
+                        <strong>Sistema de gestión de resultados</strong>
+                    </div>
+                </div>
+                <div class="topbar-spacer"></div>
+                <button id="sync-status" type="button" class="btn btn-ghost sync-chip" data-state="off" onclick="onSyncChipClick()" title="Estado del guardado en línea">
+                    <i class="fa-solid fa-cloud" aria-hidden="true"></i>
+                    <span id="sync-status-text" class="hide-narrow">Solo en este equipo</span>
+                </button>
+                <div class="user-block">
+                    <strong id="current-user-name">Usuario</strong>
+                    <span id="current-user-role" class="capitalize">Rol</span>
+                </div>
+                <div class="topbar-actions">
+                    <button type="button" onclick="openPasswordModal(false)" title="Cambiar clave de acceso" class="btn btn-ghost">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <span class="hide-narrow">Clave</span>
+                    </button>
+                    <button id="header-backup-btn" type="button" onclick="openBackupModal()" title="Guardado en Apps Script, GitHub y copias de seguridad" class="hidden btn btn-ghost">
+                        <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+                        <span class="hide-narrow">Guardado</span>
+                    </button>
+                    <button type="button" onclick="logout()" class="btn">
+                        <i class="fa-solid fa-power-off" aria-hidden="true"></i>
+                        <span>Salir</span>
+                    </button>
+                </div>
+            </div>
+            <div class="container">
+                <nav id="main-nav-tabs" class="tabs" role="tablist" aria-label="Secciones"></nav>
+            </div>
+        </header>
+
+        <main class="main container">
+
+            <!-- ADMINISTRADOR 1: NÓMINA -->
+            <div id="admin-tab-nomina" class="tab-content hidden stack" role="tabpanel">
+                <div class="page-head">
+                    <div>
+                        <h2>Nómina oficial CEIA INAPEWMA Coronel</h2>
+                        <p class="lede">Al agregar un integrante se asigna usuario, clave temporal y se envía correo de bienvenida automático.</p>
+                    </div>
+                    <span id="team-count-badge" class="count">0 integrantes</span>
+                </div>
+
+                <form id="add-member-form" class="well form-grid" aria-label="Agregar integrante al equipo institucional">
+                    <div class="field">
+                        <label for="member-name" class="label">Nombre completo</label>
+                        <input id="member-name" name="name" type="text" required autocomplete="off" class="input">
+                    </div>
+                    <div class="field">
+                        <label for="member-role" class="label">Rol institucional</label>
+                        <select id="member-role" name="role" required class="input">
+                            <option value="docente">Docente</option>
+                            <option value="inspectora">Inspectora</option>
+                            <option value="psicopedagoga">Psicopedagoga</option>
+                            <option value="directora">Directora</option>
+                            <option value="administrativo">Administrativo</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="member-email" class="label">Correo electrónico</label>
+                        <input id="member-email" name="email" type="email" required autocomplete="off" inputmode="email" placeholder="correo@inapewma.cl" class="input">
+                    </div>
+                    <div class="field">
+                        <label for="member-username" class="label">Usuario</label>
+                        <input id="member-username" name="member-username" type="text" required autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ej.: m.soto" class="input">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar y notificar
+                    </button>
+                </form>
+
+                <div class="table-wrap">
+                    <table class="data stackable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Integrante</th>
+                                <th scope="col">Rol institucional</th>
+                                <th scope="col">Correo electrónico</th>
+                                <th scope="col">Credenciales</th>
+                                <th scope="col" class="right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="team-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ADMINISTRADOR 2: MONITOREO -->
+            <div id="admin-tab-monitoreo" class="tab-content hidden stack" role="tabpanel">
+                <div id="admin-monitoreo-header"></div>
+                <div id="admin-monitoreo-kpis"></div>
+                <div id="admin-monitoreo-table-container"></div>
+            </div>
+
+            <!-- ADMINISTRADOR 3: ACEPTACIÓN DE ACTAS -->
+            <div id="admin-tab-actas" class="tab-content hidden stack" role="tabpanel">
+                <div class="page-head">
+                    <div>
+                        <h2>Reporte de aceptación y firma de acta</h2>
+                        <p class="lede">Estado de visto bueno digital emitido por cada integrante tras finalizar la reunión.</p>
+                    </div>
+                    <div id="acta-meeting-selector-wrap"></div>
+                </div>
+
+                <dl id="acta-signatures-summary" class="stats cols-3"></dl>
+
+                <div class="table-wrap">
+                    <table class="data stackable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Integrante</th>
+                                <th scope="col">Rol</th>
+                                <th scope="col">Correo notificado</th>
+                                <th scope="col">Estado de firma</th>
+                                <th scope="col" class="right">Fecha y hora del visto bueno</th>
+                            </tr>
+                        </thead>
+                        <tbody id="acta-signatures-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ADMINISTRADOR 4: CREAR NUEVA REUNIÓN -->
+            <div id="admin-tab-crear" class="tab-content hidden stack" role="tabpanel">
+                <div class="page-head">
+                    <div>
+                        <h2>Registrar nueva reunión y matriz de acuerdos</h2>
+                        <p class="lede">Complete los datos de convocatoria, asistentes y compromisos en tiempo real.</p>
+                    </div>
+                    <button type="button" onclick="syncMeetingWithGoogleCalendar()" class="btn">
+                        <i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Sincronizar con Google Calendar
+                    </button>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="field">
+                        <label for="new-meeting-type" class="label">Tipo de reunión</label>
+                        <select id="new-meeting-type" name="meeting-type" class="input">
+                            <option value="Reunión de equipo">Reunión de equipo</option>
+                            <option value="Consejo de evaluación">Consejo de evaluación</option>
+                            <option value="Reunión de seguridad">Reunión de seguridad</option>
+                            <option value="Consejo de planificación">Consejo de planificación</option>
+                            <option value="Reunión extraordinaria">Reunión extraordinaria</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="new-meeting-title" class="label">Título o tabla principal</label>
+                        <input id="new-meeting-title" name="meeting-title" type="text" autocomplete="off" placeholder="Ej.: Planificación segundo semestre y retención" class="input">
+                    </div>
+                    <div class="field">
+                        <label for="new-meeting-date" class="label">Fecha de reunión (Google Calendar)</label>
+                        <input id="new-meeting-date" name="meeting-date" type="date" class="input num">
+                    </div>
+                </div>
+
+                <div class="well stack-sm">
+                    <div class="section-head" style="margin-bottom:0">
+                        <h3>Integrantes asistentes</h3>
+                        <button type="button" onclick="toggleSelectAllAttendees()" class="link-btn">Seleccionar o desmarcar todos</button>
+                    </div>
+                    <p class="small muted">Recibirán el acta PDF y la solicitud de firma.</p>
+                    <div id="attendees-checkbox-grid" class="check-grid"></div>
+                </div>
+
+                <div>
+                    <div class="section-head">
+                        <h3>Matriz de acuerdos y compromisos (6 columnas)</h3>
+                        <button type="button" onclick="addAgreementRow()" class="btn">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Agregar nuevo acuerdo
+                        </button>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data matrix">
+                            <thead>
+                                <tr>
+                                    <th scope="col" style="width:20%">1. Acuerdos</th>
+                                    <th scope="col" style="width:20%">2. Tareas desprendidas</th>
+                                    <th scope="col">3. Responsable</th>
+                                    <th scope="col">4. Verificador</th>
+                                    <th scope="col">5. Plazo</th>
+                                    <th scope="col">6. Nivel de cumplimiento</th>
+                                </tr>
+                            </thead>
+                            <tbody id="builder-matrix-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="actions-bar">
+                    <button type="button" onclick="finalizeAndPublishMeeting()" class="btn btn-primary btn-lg">
+                        <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Finalizar reunión, emitir acta PDF y notificar
+                    </button>
+                </div>
+            </div>
+
+            <!-- ACCESO GENERAL 1: ÚLTIMA REUNIÓN Y MIS TAREAS -->
+            <div id="user-tab-ultima" class="tab-content hidden stack" role="tabpanel">
+                <div id="user-acta-approval-banner"></div>
+
+                <div class="page-head">
+                    <div>
+                        <span class="kicker">Última reunión desarrollada</span>
+                        <h2 id="user-latest-meeting-title">Cargando…</h2>
+                        <p id="user-latest-meeting-meta" class="lede"></p>
+                    </div>
+                    <div class="row">
+                        <div class="segmented" role="group" aria-label="Filtro de tareas">
+                            <button id="filter-btn-mine" type="button" aria-pressed="true" onclick="setUserTaskFilter('mine')">Mis tareas asignadas</button>
+                            <button id="filter-btn-all" type="button" aria-pressed="false" onclick="setUserTaskFilter('all')">Tareas generales</button>
+                        </div>
+                        <button id="user-download-latest-pdf" type="button" class="btn">
+                            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Acta PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data stackable">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width:20%">Acuerdo</th>
+                                <th scope="col" style="width:20%">Tarea</th>
+                                <th scope="col">Responsable</th>
+                                <th scope="col">Verificador</th>
+                                <th scope="col">Plazo</th>
+                                <th scope="col">Estado de cumplimiento</th>
+                                <th scope="col" class="right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-tasks-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ACCESO GENERAL 2: HISTORIAL -->
+            <div id="user-tab-historial" class="tab-content hidden stack" role="tabpanel">
+                <div class="page-head">
+                    <div>
+                        <h2>Historial de reuniones desarrolladas</h2>
+                        <p class="lede">Consulte los acuerdos tomados y descargue el acta oficial en PDF de cualquier sesión.</p>
+                    </div>
+                </div>
+                <div id="meetings-history-grid" class="cards"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODALES
+         ===================================================================== -->
+    <div id="password-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+        <div class="dialog">
+            <form id="change-password-form">
+                <div class="dialog-head">
+                    <div>
+                        <h3 id="password-modal-title">Actualizar clave de acceso</h3>
+                        <p id="password-modal-desc">Ingrese su nueva contraseña personal.</p>
+                    </div>
+                </div>
+                <div class="dialog-body">
+                    <div class="field">
+                        <label for="new-pass-1" class="label">Nueva contraseña</label>
+                        <input id="new-pass-1" name="new-password" type="password" required minlength="3" autocomplete="new-password" class="input">
+                    </div>
+                    <div class="field">
+                        <label for="new-pass-2" class="label">Confirmar contraseña</label>
+                        <input id="new-pass-2" name="confirm-password" type="password" required minlength="3" autocomplete="new-password" class="input">
+                    </div>
+                </div>
+                <div class="dialog-foot">
+                    <button id="cancel-pass-btn" type="button" onclick="closePasswordModal()" class="btn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar clave</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="meeting-detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-meeting-title">
+        <div class="dialog dialog-wide">
+            <div class="dialog-head">
+                <div>
+                    <span id="modal-meeting-type" class="kicker"></span>
+                    <h3 id="modal-meeting-title"></h3>
+                </div>
+                <button type="button" onclick="closeMeetingDetailModal()" class="btn btn-ghost btn-icon" aria-label="Cerrar">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+            <div id="modal-meeting-content" class="dialog-body"></div>
+            <div class="dialog-foot">
+                <button type="button" onclick="closeMeetingDetailModal()" class="btn">Cerrar</button>
+                <button id="modal-download-pdf-btn" type="button" class="btn btn-primary">
+                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Descargar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="email-preview-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="email-modal-title">
+        <div class="dialog dialog-wide" style="max-width:34rem">
+            <div class="dialog-head">
+                <h3 id="email-modal-title"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Notificación institucional enviada</h3>
+                <button type="button" onclick="closeEmailModal()" class="btn btn-ghost btn-icon" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="dialog-body">
+                <div class="email-meta">
+                    <div>Para: <span id="email-to"></span></div>
+                    <div>Asunto: <span id="email-subject" class="cell-strong"></span></div>
+                </div>
+                <div id="email-body" class="email-body"></div>
+            </div>
+            <div class="dialog-foot">
+                <button type="button" onclick="closeEmailModal()" class="btn btn-primary">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="custom-confirm-modal" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="dialog" style="max-width:24rem">
+            <div class="dialog-head">
+                <div>
+                    <h3 id="confirm-modal-title">Confirmar acción</h3>
+                    <p id="confirm-modal-message"></p>
+                </div>
+            </div>
+            <div class="dialog-foot">
+                <button id="confirm-cancel-btn" type="button" class="btn">Cancelar</button>
+                <button id="confirm-ok-btn" type="button" class="btn btn-primary">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guardado en línea y copias de seguridad -->
+    <div id="backup-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="backup-modal-title">
+        <div class="dialog dialog-wide">
+            <div class="dialog-head">
+                <div>
+                    <h3 id="backup-modal-title">Guardado y copias de seguridad</h3>
+                    <p>Los datos siempre se guardan en este navegador. Conecte Google Apps Script para compartirlos entre equipos y GitHub para llevar un historial de versiones.</p>
+                </div>
+                <button type="button" onclick="closeBackupModal()" class="btn btn-ghost btn-icon" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div class="dialog-body">
+
+                <section class="sync-section" aria-labelledby="as-title">
+                    <h4 id="as-title"><i class="fa-brands fa-google" aria-hidden="true"></i> Google Apps Script y Hojas de cálculo</h4>
+                    <p>Pegue la URL de la aplicación web publicada desde el script <code>Code.gs</code> y la clave que ese script le entregó. Cada cambio se guarda en la hoja, y todos los equipos leen la misma información.</p>
+                    <div class="grid-2">
+                        <div class="field" style="grid-column:1 / -1">
+                            <label for="sync-as-url" class="label">URL de la aplicación web</label>
+                            <input id="sync-as-url" name="as-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" class="input">
+                        </div>
+                        <div class="field">
+                            <label for="sync-as-key" class="label">Clave del script</label>
+                            <input id="sync-as-key" name="as-key" type="password" autocomplete="off" spellcheck="false" class="input">
+                        </div>
+                        <label class="check-line" style="align-self:end">
+                            <input id="sync-as-auto" name="as-auto" type="checkbox" checked>
+                            Guardar automáticamente cada cambio
+                        </label>
+                    </div>
+                    <div class="row">
+                        <button type="button" class="btn" onclick="testAppsScript(this)"><i class="fa-solid fa-plug" aria-hidden="true"></i> Probar conexión</button>
+                        <button type="button" class="btn" onclick="manualPushAppsScript(this)"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Guardar ahora</button>
+                        <button type="button" class="btn" onclick="manualPullAppsScript(this)"><i class="fa-solid fa-cloud-arrow-down" aria-hidden="true"></i> Cargar desde la hoja</button>
+                    </div>
+                    <p id="as-status" class="status-line" aria-live="polite"></p>
+                </section>
+
+                <section class="sync-section" aria-labelledby="gh-title">
+                    <h4 id="gh-title"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</h4>
+                    <p>Guarda los datos como archivo JSON en un repositorio, con un commit por cada guardado. Use un repositorio privado: el archivo incluye las claves de acceso de la nómina. El token se guarda solo en este navegador.</p>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="sync-gh-owner" class="label">Usuario u organización</label>
+                            <input id="sync-gh-owner" name="gh-owner" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej.: ceia-inapewma" class="input">
+                        </div>
+                        <div class="field">
+                            <label for="sync-gh-repo" class="label">Repositorio</label>
+                            <input id="sync-gh-repo" name="gh-repo" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej.: reuniones-datos" class="input">
+                        </div>
+                        <div class="field">
+                            <label for="sync-gh-branch" class="label">Rama</label>
+                            <input id="sync-gh-branch" name="gh-branch" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="main" class="input">
+                        </div>
+                        <div class="field">
+                            <label for="sync-gh-path" class="label">Ruta del archivo de datos</label>
+                            <input id="sync-gh-path" name="gh-path" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="datos/estado-reuniones.json" class="input">
+                        </div>
+                        <div class="field">
+                            <label for="sync-gh-token" class="label">Token de acceso personal</label>
+                            <input id="sync-gh-token" name="gh-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" class="input">
+                            <span class="help">Token de grano fino con permiso «Contents: read and write» sobre ese repositorio.</span>
+                        </div>
+                        <label class="check-line" style="align-self:center">
+                            <input id="sync-gh-auto" name="gh-auto" type="checkbox">
+                            Guardar en GitHub tras cada cambio (agrupa cambios cada 20 segundos)
+                        </label>
+                    </div>
+                    <div class="row">
+                        <button type="button" class="btn" onclick="manualSaveGithub(this)"><i class="fa-solid fa-code-commit" aria-hidden="true"></i> Guardar datos en GitHub</button>
+                        <button type="button" class="btn" onclick="manualLoadGithub(this)"><i class="fa-solid fa-download" aria-hidden="true"></i> Cargar desde GitHub</button>
+                        <button type="button" class="btn" onclick="uploadHtmlBackupToGithub(this)"><i class="fa-solid fa-file-code" aria-hidden="true"></i> Subir copia HTML</button>
+                    </div>
+                    <p id="gh-status" class="status-line" aria-live="polite"></p>
+                </section>
+
+                <section class="sync-section" aria-labelledby="local-title">
+                    <h4 id="local-title"><i class="fa-solid fa-hard-drive" aria-hidden="true"></i> Archivos en este equipo</h4>
+                    <p>Descargue el código fuente completo (HTML) con los registros incrustados, o la base de datos institucional (JSON) para restaurar en cualquier momento.</p>
+                    <div class="row">
+                        <button type="button" onclick="downloadFullHtmlBackup()" class="btn"><i class="fa-solid fa-file-code" aria-hidden="true"></i> Descargar código HTML</button>
+                        <button type="button" onclick="downloadJsonDataBackup()" class="btn"><i class="fa-solid fa-database" aria-hidden="true"></i> Descargar datos JSON</button>
+                    </div>
+                    <div class="field">
+                        <label for="restore-backup-input" class="label">Restaurar copia de seguridad (.json)</label>
+                        <div class="row">
+                            <input id="restore-backup-input" name="restore" type="file" accept=".json,application/json" class="file-input">
+                            <button type="button" onclick="restoreJsonDataBackup()" class="btn"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Restaurar</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="dialog-foot">
+                <button type="button" class="btn" onclick="closeBackupModal()">Cerrar</button>
+                <button type="button" class="btn btn-primary" onclick="saveSyncSettingsFromForm(true)">Guardar configuración</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdf-export-wrapper" class="hidden pdf-wrapper">
+        <div id="pdf-document-content" class="acta-doc" style="width: 1020px; max-width: 100%; padding: 24px 28px; box-sizing: border-box;"></div>
+    </div>
+
+    <!-- =====================================================================
+         LÓGICA DE APLICACIÓN Y ESTADO PERSISTENTE
+         ===================================================================== -->
+    <script>
+        const STORAGE_KEY = 'inapewma_coronel_resultados_v2';
+        const SYNC_CONFIG_KEY = 'inapewma_coronel_sync_config_v1';
+        const SYNC_META_KEY = 'inapewma_coronel_sync_meta_v1';
+
+        /*
+         * Configuración compartida de Google Apps Script.
+         * Para que TODOS los equipos (docentes incluidos) lean y guarden en la misma hoja,
+         * pegue aquí la URL /exec de la aplicación web y la clave entregada por el script.
+         * Lo que el administrador configure en la ventana "Guardado" reemplaza estos valores en su navegador.
+         */
+        const DEFAULT_SYNC_CONFIG = {
+            appsScriptUrl: 'https://script.google.com/macros/s/AKfycbwVDLkQ3j1ZtDnU9yToSyNfJEren-FxSblyBbeftgh2y7w9umZy_2caBSv3bBoXfIRO/exec',
+            appsScriptKey: 'c1b85379ed964d51832cac84',
+            appsScriptAuto: true,
+            githubOwner: '',
+            githubRepo: '',
+            githubBranch: 'main',
+            githubPath: 'datos/estado-reuniones.json',
+            githubAuto: false
+        };
+
+        let currentUser = null;
+        let currentTabId = null;
+        let userTaskFilter = 'mine';
+        let builderAgreements = [];
+
+        const NON_DOCENTE_ROLES = ['psicopedagoga', 'administrativo', 'inspectora', 'directora'];
+
+        function esc(value) {
+            return String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function cssVar(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        function getRelativeDateStr(daysOffset = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function formatDateCL(isoStr) {
+            if (!isoStr) return '—';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function formatTimeShort(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d)) return '';
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const icons = { success: 'fa-circle-check', error: 'fa-circle-exclamation', warning: 'fa-triangle-exclamation', info: 'fa-circle-info' };
+            const el = document.createElement('div');
+            el.className = `toast toast-${type}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}" aria-hidden="true"></i><span>${esc(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('is-leaving');
+                setTimeout(() => el.remove(), 260);
+            }, 3600);
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function customConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-modal-title').textContent = title;
+            document.getElementById('confirm-modal-message').textContent = message;
+            openModal('custom-confirm-modal');
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            const cleanup = () => {
+                closeModal('custom-confirm-modal');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+            okBtn.onclick = () => { cleanup(); onConfirm(); };
+            cancelBtn.onclick = cleanup;
+            okBtn.focus();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            if (!document.getElementById('custom-confirm-modal').classList.contains('hidden')) { document.getElementById('confirm-cancel-btn').click(); return; }
+            ['meeting-detail-modal', 'email-preview-modal', 'backup-modal'].forEach(id => {
+                if (!document.getElementById(id).classList.contains('hidden')) closeModal(id);
+            });
+            if (!forcedPasswordChange) closePasswordModal();
+        });
+
+        function quickFillLogin(user, pass) {
+            document.getElementById('login-username').value = user;
+            document.getElementById('login-password').value = pass;
+            document.getElementById('login-form').dispatchEvent(new Event('submit'));
+        }
+
+        function getInitialState() {
+            return {
+                users: [
+                    { id: 'u-admin', name: 'Administrador Institucional', role: 'administrador', isAdmin: true, email: 'direccion@inapewma.cl', username: 'administrador', password: 'admin123', mustChangePassword: false },
+                    { id: 'u-dir', name: 'Patricia Morales', role: 'directora', isAdmin: false, email: 'p.morales@inapewma.cl', username: 'p.morales', password: '123', mustChangePassword: false },
+                    { id: 'u-insp', name: 'Sandra Contreras', role: 'inspectora', isAdmin: false, email: 's.contreras@inapewma.cl', username: 's.contreras', password: '123', mustChangePassword: false },
+                    { id: 'u-psico', name: 'Valentina Muñoz', role: 'psicopedagoga', isAdmin: false, email: 'v.munoz@inapewma.cl', username: 'v.munoz', password: '123', mustChangePassword: false },
+                    { id: 'u-adm', name: 'Jorge Fuentes', role: 'administrativo', isAdmin: false, email: 'j.fuentes@inapewma.cl', username: 'j.fuentes', password: '123', mustChangePassword: false },
+                    { id: 'u-doc1', name: 'Carlos Rojas', role: 'docente', isAdmin: false, email: 'c.rojas@inapewma.cl', username: 'c.rojas', password: '123', mustChangePassword: false },
+                    { id: 'u-doc2', name: 'Marcela Sepúlveda', role: 'docente', isAdmin: false, email: 'm.sepulveda@inapewma.cl', username: 'm.sepulveda', password: '123', mustChangePassword: false },
+                    { id: 'u-doc3', name: 'Rodrigo Castro', role: 'docente', isAdmin: false, email: 'r.castro@inapewma.cl', username: 'r.castro', password: '123', mustChangePassword: false },
+                    { id: 'u-doc4', name: 'Daniela Ortiz', role: 'docente', isAdmin: false, email: 'd.ortiz@inapewma.cl', username: 'd.ortiz', password: '123', mustChangePassword: false }
+                ],
+                meetings: [
+                    {
+                        id: 'm-init-1',
+                        type: 'Reunión de equipo',
+                        title: 'Seguimiento Académico y Retención Escolar CEIA Coronel',
+                        date: getRelativeDateStr(-3),
+                        attendeeIds: ['u-dir', 'u-insp', 'u-psico', 'u-adm', 'u-doc1', 'u-doc2', 'u-doc3', 'u-doc4'],
+                        signatures: [
+                            { userId: 'u-dir', signed: true, signedAt: `${getRelativeDateStr(-3)} 16:45` },
+                            { userId: 'u-insp', signed: true, signedAt: `${getRelativeDateStr(-2)} 09:15` },
+                            { userId: 'u-psico', signed: false, signedAt: null },
+                            { userId: 'u-adm', signed: false, signedAt: null },
+                            { userId: 'u-doc1', signed: false, signedAt: null },
+                            { userId: 'u-doc2', signed: true, signedAt: `${getRelativeDateStr(-2)} 11:30` },
+                            { userId: 'u-doc3', signed: false, signedAt: null },
+                            { userId: 'u-doc4', signed: false, signedAt: null }
+                        ],
+                        agreements: [
+                            {
+                                id: 'ag-1',
+                                text: 'Actualizar planillas de diagnóstico y notas parciales de todos los niveles antes del cierre mensual.',
+                                tasks: [
+                                    {
+                                        id: 't-101',
+                                        description: 'Subir calificaciones acumulativas y registro de asistencia en plataforma interna.',
+                                        responsibleId: 'ROLE_ALL_DOCENTES',
+                                        verifier: 'Sábana de notas y registro de asistencia digital en plataforma.',
+                                        deadline: getRelativeDateStr(1),
+                                        completed: false,
+                                        completedAt: null,
+                                        completedBy: { 'u-doc2': getRelativeDateStr(-1) }
+                                    },
+                                    {
+                                        id: 't-102',
+                                        description: 'Consolidar informe de estudiantes con adecuaciones curriculares (PIE/Decreto 83).',
+                                        responsibleId: 'u-psico',
+                                        verifier: 'Nómina oficial PIE firmada y archivada en UTP.',
+                                        deadline: getRelativeDateStr(-1),
+                                        completed: false,
+                                        completedAt: null,
+                                        completedBy: {}
+                                    }
+                                ]
+                            },
+                            {
+                                id: 'ag-2',
+                                text: 'Fortalecer protocolo de contacto temprano ante inasistencias reiteradas en jornada vespertina.',
+                                tasks: [
+                                    {
+                                        id: 't-103',
+                                        description: 'Realizar llamadas de seguimiento y registrar compromisos con apoderados/estudiantes.',
+                                        responsibleId: 'u-insp',
+                                        verifier: 'Bitácora de llamados telefónicos y fichas de compromiso firmadas.',
+                                        deadline: getRelativeDateStr(4),
+                                        completed: true,
+                                        completedAt: getRelativeDateStr(-1),
+                                        completedBy: {}
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            };
+        }
+
+        function isValidState(s) {
+            return !!(s && Array.isArray(s.users) && Array.isArray(s.meetings));
+        }
+
+        let appState = loadState();
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (isValidState(parsed)) return parsed;
+                }
+            } catch (e) {
+                console.warn('Error leyendo almacenamiento local:', e);
+            }
+            const fresh = getInitialState();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+            return fresh;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Error guardando almacenamiento local:', e);
+            }
+        }
+
+        // =====================================================================
+        // GUARDADO EN LÍNEA: GOOGLE APPS SCRIPT Y GITHUB
+        // =====================================================================
+        // Cada cambio se expresa como una función que modifica el estado buscando por id.
+        // Si otro equipo guardó primero, se descarga su versión y se vuelven a aplicar
+        // los cambios locales pendientes, de modo que ningún cambio se pierde.
+        let pendingMutations = [];
+        let pushChain = Promise.resolve();
+        let githubTimer = null;
+        let syncMeta = loadSyncMeta();
+
+        function loadSyncMeta() {
+            try { return Object.assign({ rev: null, savedAt: null }, JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}')); }
+            catch (e) { return { rev: null, savedAt: null }; }
+        }
+        function saveSyncMeta() { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); }
+
+        function getSyncConfig() {
+            let saved = {};
+            try { saved = JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY) || '{}'); } catch (e) { saved = {}; }
+            const cfg = Object.assign({}, DEFAULT_SYNC_CONFIG, saved);
+            if (!saved.appsScriptUrl && DEFAULT_SYNC_CONFIG.appsScriptUrl) cfg.appsScriptUrl = DEFAULT_SYNC_CONFIG.appsScriptUrl;
+            if (!saved.appsScriptKey && DEFAULT_SYNC_CONFIG.appsScriptKey) cfg.appsScriptKey = DEFAULT_SYNC_CONFIG.appsScriptKey;
+            return cfg;
+        }
+
+        function appsScriptReady(cfg = getSyncConfig()) { return !!(cfg.appsScriptUrl && cfg.appsScriptKey); }
+        function githubReady(cfg = getSyncConfig()) { return !!(cfg.githubOwner && cfg.githubRepo && cfg.githubToken); }
+
+        function mutate(fn) {
+            fn(appState);
+            saveState();
+            pendingMutations.push(fn);
+            scheduleRemoteSave();
+        }
+
+        function replaceState(newState, sourceLabel) {
+            appState = newState;
+            pendingMutations = [];
+            saveState();
+            refreshAfterRemoteChange();
+            const cfg = getSyncConfig();
+            if (appsScriptReady(cfg)) queueAppsScriptPush({ force: true });
+            if (githubReady(cfg) && cfg.githubAuto) scheduleGithubSave();
+            showToast(`Datos cargados desde ${sourceLabel}.`, 'success');
+        }
+
+        function scheduleRemoteSave() {
+            const cfg = getSyncConfig();
+            if (appsScriptReady(cfg) && cfg.appsScriptAuto) queueAppsScriptPush({});
+            if (githubReady(cfg) && cfg.githubAuto) scheduleGithubSave();
+        }
+
+        function setSyncStatus(state, text) {
+            const chip = document.getElementById('sync-status');
+            const label = document.getElementById('sync-status-text');
+            if (!chip || !label) return;
+            const cfg = getSyncConfig();
+            if (!appsScriptReady(cfg) && state !== 'error') {
+                state = 'off';
+                text = text || 'Solo en este equipo';
+            }
+            const icon = { ok: 'fa-cloud', saving: 'fa-arrows-rotate', error: 'fa-triangle-exclamation', off: 'fa-hard-drive' }[state] || 'fa-cloud';
+            chip.dataset.state = state;
+            chip.querySelector('i').className = `fa-solid ${icon}`;
+            label.textContent = text || {
+                ok: syncMeta.savedAt ? `Guardado en la hoja, ${formatTimeShort(syncMeta.savedAt)}` : 'Conectado a la hoja',
+                saving: 'Guardando…',
+                error: 'Error al guardar'
+            }[state];
+        }
+
+        function onSyncChipClick() {
+            if (currentUser && currentUser.isAdmin) { openBackupModal(); return; }
+            if (appsScriptReady()) pullFromAppsScript({ silent: false });
+            else showToast('Los datos se guardan solo en este equipo.', 'info');
+        }
+
+        async function appsScriptCall(payload) {
+            const cfg = getSyncConfig();
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 25000);
+            try {
+                const res = await fetch(cfg.appsScriptUrl, {
+                    method: 'POST',
+                    body: JSON.stringify(Object.assign({ key: cfg.appsScriptKey }, payload)),
+                    signal: controller.signal
+                });
+                const text = await res.text();
+                try { return JSON.parse(text); }
+                catch (e) { throw new Error('La URL no respondió con datos válidos. Revise que sea la URL /exec y que el acceso sea "Cualquier persona".'); }
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        function queueAppsScriptPush(opts) {
+            pushChain = pushChain.then(() => pushToAppsScript(opts)).catch(err => console.warn(err));
+            return pushChain;
+        }
+
+        async function pushToAppsScript({ force = false, manual = false } = {}) {
+            if (!appsScriptReady()) return false;
+            if (!force && !manual && pendingMutations.length === 0) return true;
+            setSyncStatus('saving');
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const batchSize = pendingMutations.length;
+                let res;
+                try {
+                    res = await appsScriptCall({
+                        action: 'save',
+                        baseRev: syncMeta.rev,
+                        force: force && attempt === 0,
+                        user: currentUser ? currentUser.username : null,
+                        state: appState
+                    });
+                } catch (err) {
+                    setSyncStatus('error', 'Sin conexión: cambios guardados en este equipo');
+                    if (manual) showToast(err.message || 'No fue posible conectar con Apps Script.', 'error');
+                    return false;
+                }
+                if (res && res.ok) {
+                    syncMeta.rev = res.rev;
+                    syncMeta.savedAt = res.updatedAt || new Date().toISOString();
+                    saveSyncMeta();
+                    pendingMutations.splice(0, batchSize);
+                    setSyncStatus('ok');
+                    if (manual) showToast('Datos guardados en la hoja de Google.', 'success');
+                    return true;
+                }
+                if (res && res.conflict && isValidState(res.state)) {
+                    const replay = pendingMutations.slice();
+                    appState = res.state;
+                    syncMeta.rev = res.rev;
+                    replay.forEach(fn => { try { fn(appState); } catch (e) { console.warn('No se pudo reaplicar un cambio:', e); } });
+                    saveState();
+                    saveSyncMeta();
+                    refreshAfterRemoteChange();
+                    continue;
+                }
+                setSyncStatus('error', (res && res.error) || 'Error al guardar');
+                if (manual || attempt === 0) showToast((res && res.error) || 'Apps Script rechazó el guardado.', 'error');
+                return false;
+            }
+            setSyncStatus('error', 'Conflicto sin resolver');
+            return false;
+        }
+
+        let pulling = false;
+        async function pullFromAppsScript({ silent = true } = {}) {
+            if (!appsScriptReady() || pulling) return;
+            if (pendingMutations.length > 0) { await queueAppsScriptPush({}); return; }
+            pulling = true;
+            if (!silent) setSyncStatus('saving', 'Actualizando…');
+            try {
+                const res = await appsScriptCall({ action: 'load' });
+                if (!res || !res.ok) throw new Error((res && res.error) || 'Respuesta no válida');
+                if (!isValidState(res.state)) {
+                    // Hoja vacía: se publica el estado de este equipo como punto de partida.
+                    pulling = false;
+                    await queueAppsScriptPush({ force: true });
+                    return;
+                }
+                if (res.rev !== syncMeta.rev && pendingMutations.length === 0) {
+                    appState = res.state;
+                    syncMeta.rev = res.rev;
+                    syncMeta.savedAt = res.updatedAt || syncMeta.savedAt;
+                    saveState();
+                    saveSyncMeta();
+                    refreshAfterRemoteChange();
+                }
+                setSyncStatus('ok');
+                if (!silent) showToast('Datos actualizados desde la hoja de Google.', 'success');
+            } catch (err) {
+                setSyncStatus('error', 'Sin conexión con la hoja');
+                if (!silent) showToast(err.message || 'No fue posible leer la hoja.', 'error');
+            } finally {
+                pulling = false;
+            }
+        }
+
+        function refreshAfterRemoteChange() {
+            if (!currentUser) return;
+            const fresh = appState.users.find(u => u.id === currentUser.id);
+            if (!fresh) {
+                showToast('Su usuario ya no existe en la nómina.', 'warning');
+                logout();
+                return;
+            }
+            currentUser = fresh;
+            document.getElementById('current-user-name').textContent = currentUser.name;
+            document.getElementById('current-user-role').textContent = currentUser.isAdmin ? 'Administrador' : currentUser.role;
+            if (currentTabId && currentTabId !== 'admin-tab-crear') renderTab(currentTabId);
+        }
+
+        // --- GitHub (API de contenidos) ---
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            return btoa(binary);
+        }
+
+        function githubUrl(cfg, path) {
+            const cleanPath = String(path).replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+            return `https://api.github.com/repos/${encodeURIComponent(cfg.githubOwner)}/${encodeURIComponent(cfg.githubRepo)}/contents/${cleanPath}`;
+        }
+
+        function githubHeaders(cfg, accept = 'application/vnd.github+json') {
+            return { 'Authorization': `Bearer ${cfg.githubToken}`, 'Accept': accept, 'X-GitHub-Api-Version': '2022-11-28' };
+        }
+
+        async function githubError(res) {
+            let msg = `GitHub respondió ${res.status}`;
+            try { const j = await res.json(); if (j && j.message) msg += `: ${j.message}`; } catch (e) { /* sin cuerpo */ }
+            if (res.status === 401) msg = 'GitHub rechazó el token (401). Revise que esté vigente.';
+            if (res.status === 403) msg = 'El token no tiene permiso de escritura sobre el repositorio (403).';
+            if (res.status === 404) msg = 'No se encontró el repositorio o la rama (404). Revise usuario, repositorio y permisos del token.';
+            return new Error(msg);
+        }
+
+        async function githubGetSha(cfg, path) {
+            const branch = cfg.githubBranch || 'main';
+            const res = await fetch(`${githubUrl(cfg, path)}?ref=${encodeURIComponent(branch)}`, { headers: githubHeaders(cfg), cache: 'no-store' });
+            if (res.status === 404) return null;
+            if (!res.ok) throw await githubError(res);
+            const json = await res.json();
+            return json.sha || null;
+        }
+
+        async function githubPutFile(cfg, path, text, message) {
+            const branch = cfg.githubBranch || 'main';
+            for (let attempt = 0; attempt < 2; attempt++) {
+                const sha = await githubGetSha(cfg, path);
+                const body = { message, content: utf8ToBase64(text), branch };
+                if (sha) body.sha = sha;
+                const res = await fetch(githubUrl(cfg, path), {
+                    method: 'PUT',
+                    headers: Object.assign({ 'Content-Type': 'application/json' }, githubHeaders(cfg)),
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) return res.json();
+                if (res.status === 409 && attempt === 0) continue;
+                throw await githubError(res);
+            }
+        }
+
+        async function githubGetText(cfg, path) {
+            const branch = cfg.githubBranch || 'main';
+            const res = await fetch(`${githubUrl(cfg, path)}?ref=${encodeURIComponent(branch)}`, { headers: githubHeaders(cfg, 'application/vnd.github.raw+json'), cache: 'no-store' });
+            if (!res.ok) throw await githubError(res);
+            return res.text();
+        }
+
+        function buildDataPayload() {
+            return {
+                institution: 'CEIA INAPEWMA Coronel',
+                exportedAt: new Date().toISOString(),
+                version: '3.0',
+                state: appState
+            };
+        }
+
+        function setStatusLine(id, state, text) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.dataset.state = state;
+            el.textContent = text;
+        }
+
+        async function saveToGithub({ silent = false } = {}) {
+            const cfg = getSyncConfig();
+            if (!githubReady(cfg)) {
+                if (!silent) showToast('Complete usuario, repositorio y token de GitHub.', 'warning');
+                return false;
+            }
+            const who = currentUser ? currentUser.username : 'sistema';
+            const stamp = new Date().toLocaleString('es-CL');
+            try {
+                setStatusLine('gh-status', '', 'Guardando en GitHub…');
+                await githubPutFile(cfg, cfg.githubPath || DEFAULT_SYNC_CONFIG.githubPath, JSON.stringify(buildDataPayload(), null, 2), `Datos de reuniones: ${stamp} (${who})`);
+                setStatusLine('gh-status', 'ok', `Guardado en ${cfg.githubOwner}/${cfg.githubRepo}, ${stamp}.`);
+                if (!silent) showToast('Datos guardados en GitHub.', 'success');
+                return true;
+            } catch (err) {
+                setStatusLine('gh-status', 'error', err.message);
+                showToast(err.message, 'error');
+                return false;
+            }
+        }
+
+        function scheduleGithubSave() {
+            clearTimeout(githubTimer);
+            githubTimer = setTimeout(() => saveToGithub({ silent: true }), 20000);
+        }
+
+        async function withBusy(btn, task) {
+            if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+            try { return await task(); }
+            finally { if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); } }
+        }
+
+        function manualSaveGithub(btn) {
+            saveSyncSettingsFromForm(false);
+            withBusy(btn, () => saveToGithub({ silent: false }));
+        }
+
+        function manualLoadGithub(btn) {
+            saveSyncSettingsFromForm(false);
+            const cfg = getSyncConfig();
+            if (!githubReady(cfg)) { showToast('Complete usuario, repositorio y token de GitHub.', 'warning'); return; }
+            withBusy(btn, async () => {
+                try {
+                    setStatusLine('gh-status', '', 'Leyendo desde GitHub…');
+                    const text = await githubGetText(cfg, cfg.githubPath || DEFAULT_SYNC_CONFIG.githubPath);
+                    const parsed = JSON.parse(text);
+                    const restored = parsed.state || parsed;
+                    if (!isValidState(restored)) throw new Error('El archivo de GitHub no tiene el formato de datos del sistema.');
+                    setStatusLine('gh-status', 'ok', `Archivo leído (exportado ${parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('es-CL') : 'sin fecha'}).`);
+                    customConfirm(
+                        'Reemplazar datos con GitHub',
+                        `Se reemplazarán los datos actuales por los del archivo en GitHub (${restored.users.length} integrantes, ${restored.meetings.length} reuniones). Si está conectada la hoja de Google, también se actualizará.`,
+                        () => replaceState(restored, 'GitHub')
+                    );
+                } catch (err) {
+                    setStatusLine('gh-status', 'error', err.message);
+                    showToast(err.message, 'error');
+                }
+            });
+        }
+
+        function uploadHtmlBackupToGithub(btn) {
+            saveSyncSettingsFromForm(false);
+            const cfg = getSyncConfig();
+            if (!githubReady(cfg)) { showToast('Complete usuario, repositorio y token de GitHub.', 'warning'); return; }
+            withBusy(btn, async () => {
+                try {
+                    setStatusLine('gh-status', '', 'Subiendo copia HTML…');
+                    const path = `respaldos/Backup_Codigo_CEIA_INAPEWMA_${getRelativeDateStr(0)}.html`;
+                    await githubPutFile(cfg, path, buildFullHtmlBackup(), `Copia HTML del sistema: ${getRelativeDateStr(0)}`);
+                    setStatusLine('gh-status', 'ok', `Copia HTML subida a ${path}.`);
+                    showToast('Copia HTML subida a GitHub.', 'success');
+                } catch (err) {
+                    setStatusLine('gh-status', 'error', err.message);
+                    showToast(err.message, 'error');
+                }
+            });
+        }
+
+        // --- Formulario de configuración ---
+        function fillSyncForm() {
+            const cfg = getSyncConfig();
+            document.getElementById('sync-as-url').value = cfg.appsScriptUrl || '';
+            document.getElementById('sync-as-key').value = cfg.appsScriptKey || '';
+            document.getElementById('sync-as-auto').checked = cfg.appsScriptAuto !== false;
+            document.getElementById('sync-gh-owner').value = cfg.githubOwner || '';
+            document.getElementById('sync-gh-repo').value = cfg.githubRepo || '';
+            document.getElementById('sync-gh-branch').value = cfg.githubBranch || '';
+            document.getElementById('sync-gh-path').value = cfg.githubPath || '';
+            document.getElementById('sync-gh-token').value = cfg.githubToken || '';
+            document.getElementById('sync-gh-auto').checked = !!cfg.githubAuto;
+            setStatusLine('as-status', appsScriptReady(cfg) ? 'ok' : '', appsScriptReady(cfg)
+                ? (syncMeta.rev !== null ? `Conectado. Versión ${syncMeta.rev} de la hoja${syncMeta.savedAt ? ', guardada ' + new Date(syncMeta.savedAt).toLocaleString('es-CL') : ''}.` : 'Configurado, aún sin guardar.')
+                : 'Sin configurar: los datos quedan solo en este navegador.');
+        }
+
+        function saveSyncSettingsFromForm(announce) {
+            const before = getSyncConfig();
+            const cfg = {
+                appsScriptUrl: document.getElementById('sync-as-url').value.trim(),
+                appsScriptKey: document.getElementById('sync-as-key').value.trim(),
+                appsScriptAuto: document.getElementById('sync-as-auto').checked,
+                githubOwner: document.getElementById('sync-gh-owner').value.trim(),
+                githubRepo: document.getElementById('sync-gh-repo').value.trim(),
+                githubBranch: document.getElementById('sync-gh-branch').value.trim() || 'main',
+                githubPath: document.getElementById('sync-gh-path').value.trim() || DEFAULT_SYNC_CONFIG.githubPath,
+                githubToken: document.getElementById('sync-gh-token').value.trim(),
+                githubAuto: document.getElementById('sync-gh-auto').checked
+            };
+            if (cfg.appsScriptUrl && !/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.appsScriptUrl)) {
+                showToast('La URL debe comenzar con https://script.google.com/', 'warning');
+                return false;
+            }
+            localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+            if (before.appsScriptUrl !== cfg.appsScriptUrl) { syncMeta = { rev: null, savedAt: null }; saveSyncMeta(); }
+            setSyncStatus(appsScriptReady(cfg) ? 'ok' : 'off');
+            if (announce) showToast('Configuración de guardado actualizada.', 'success');
+            return true;
+        }
+
+        function testAppsScript(btn) {
+            if (!saveSyncSettingsFromForm(false)) return;
+            if (!appsScriptReady()) { showToast('Ingrese la URL y la clave del script.', 'warning'); return; }
+            withBusy(btn, async () => {
+                setStatusLine('as-status', '', 'Probando conexión…');
+                try {
+                    const res = await appsScriptCall({ action: 'ping' });
+                    if (!res.ok) throw new Error(res.error || 'Respuesta no válida');
+                    setStatusLine('as-status', 'ok', res.rev
+                        ? `Conexión correcta. La hoja tiene la versión ${res.rev}${res.updatedBy ? ', guardada por ' + res.updatedBy : ''}.`
+                        : 'Conexión correcta. La hoja está vacía: use «Guardar ahora» para publicar estos datos.');
+                } catch (err) {
+                    setStatusLine('as-status', 'error', err.message);
+                }
+            });
+        }
+
+        function manualPushAppsScript(btn) {
+            if (!saveSyncSettingsFromForm(false)) return;
+            if (!appsScriptReady()) { showToast('Ingrese la URL y la clave del script.', 'warning'); return; }
+            withBusy(btn, async () => {
+                const ok = await queueAppsScriptPush({ manual: true }).then(() => true);
+                fillSyncForm();
+                return ok;
+            });
+        }
+
+        function manualPullAppsScript(btn) {
+            if (!saveSyncSettingsFromForm(false)) return;
+            if (!appsScriptReady()) { showToast('Ingrese la URL y la clave del script.', 'warning'); return; }
+            withBusy(btn, async () => { await pullFromAppsScript({ silent: false }); fillSyncForm(); });
+        }
+
+        // =====================================================================
+        // REGLAS DE NEGOCIO: GRUPO "TODOS LOS DOCENTES" Y SEMÁFORO CUMPLIMIENTO
+        // =====================================================================
+        function isDocenteMember(user) {
+            if (!user || user.isAdmin) return false;
+            const roleNormalized = (user.role || '').trim().toLowerCase();
+            return !NON_DOCENTE_ROLES.includes(roleNormalized);
+        }
+
+        function getDocentesList() {
+            return appState.users.filter(u => isDocenteMember(u));
+        }
+
+        function getTaskComplianceStatus(task, specificUserId = null) {
+            const docentes = getDocentesList();
+            const isGroupDocentes = task.responsibleId === 'ROLE_ALL_DOCENTES';
+
+            let isDone = false;
+            let groupProgressText = '';
+
+            if (isGroupDocentes) {
+                const completedMap = task.completedBy || {};
+                const totalDocentes = docentes.length;
+                if (specificUserId) {
+                    const userIsDocente = docentes.some(d => d.id === specificUserId);
+                    isDone = userIsDocente ? !!completedMap[specificUserId] : (totalDocentes > 0 && docentes.every(d => !!completedMap[d.id]));
+                } else {
+                    isDone = totalDocentes > 0 && docentes.every(d => !!completedMap[d.id]);
+                }
+                const doneCount = docentes.filter(d => !!completedMap[d.id]).length;
+                groupProgressText = `${doneCount}/${totalDocentes} docentes al día`;
+            } else {
+                isDone = !!task.completed;
+            }
+
+            if (isDone) {
+                return {
+                    code: 'completed',
+                    label: 'Al día',
+                    subtext: isGroupDocentes ? groupProgressText : (task.completedAt ? `Completada ${formatDateCL(task.completedAt)}` : ''),
+                    badgeClass: 'badge-ok',
+                    icon: 'fa-circle-check',
+                    rowClass: ''
+                };
+            }
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const [y, m, d] = (task.deadline || '').split('-').map(Number);
+            const deadlineDate = new Date(y, (m || 1) - 1, d || 1);
+            deadlineDate.setHours(0, 0, 0, 0);
+
+            const diffDays = Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return {
+                    code: 'overdue',
+                    label: 'Atrasado',
+                    subtext: isGroupDocentes ? `${groupProgressText}, venció hace ${Math.abs(diffDays)} día(s)` : `Venció hace ${Math.abs(diffDays)} día(s)`,
+                    badgeClass: 'badge-danger',
+                    icon: 'fa-circle-exclamation',
+                    rowClass: ''
+                };
+            } else if (diffDays <= 2) {
+                const dayLabel = diffDays === 0 ? 'Vence hoy' : (diffDays === 1 ? 'Vence mañana' : `Vence en ${diffDays} días`);
+                return {
+                    code: 'warning',
+                    label: 'Por vencer (≤ 2 días)',
+                    subtext: isGroupDocentes ? `${groupProgressText}, ${dayLabel.toLowerCase()}` : dayLabel,
+                    badgeClass: 'badge-warn',
+                    icon: 'fa-clock',
+                    rowClass: ''
+                };
+            }
+            return {
+                code: 'ontrack',
+                label: 'En plazo',
+                subtext: isGroupDocentes ? `${groupProgressText}, quedan ${diffDays} días` : `Quedan ${diffDays} días`,
+                badgeClass: 'badge-neutral',
+                icon: 'fa-calendar-check',
+                rowClass: ''
+            };
+        }
+
+        function getUserById(id) {
+            if (id === 'ROLE_ALL_DOCENTES') {
+                const count = getDocentesList().length;
+                return { id: 'ROLE_ALL_DOCENTES', name: 'Todos los docentes', role: `Grupal (${count} docentes)`, email: 'docentes@inapewma.cl', isGroup: true };
+            }
+            return appState.users.find(u => u.id === id) || { name: 'No asignado', role: 'N/A', email: '' };
+        }
+
+        function isTaskAssignedToUser(task, user) {
+            if (!user || user.isAdmin) return false;
+            if (task.responsibleId === user.id) return true;
+            if (task.responsibleId === 'ROLE_ALL_DOCENTES' && isDocenteMember(user)) return true;
+            return false;
+        }
+
+        /**
+         * Métricas ponderadas: una tarea asignada a "Todos los docentes" equivale
+         * a N unidades individuales (1 por cada docente en nómina).
+         */
+        function getMeetingComplianceMetrics(meeting) {
+            const docentes = getDocentesList();
+            let totalUnits = 0, completedUnits = 0, overdueUnits = 0, warningUnits = 0;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            (meeting.agreements || []).forEach(ag => {
+                (ag.tasks || []).forEach(t => {
+                    const [y, m, d] = (t.deadline || '').split('-').map(Number);
+                    const deadlineDate = new Date(y, (m || 1) - 1, d || 1);
+                    deadlineDate.setHours(0, 0, 0, 0);
+                    const diffDays = Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+                    if (t.responsibleId === 'ROLE_ALL_DOCENTES' && docentes.length > 0) {
+                        const completedMap = t.completedBy || {};
+                        const doneDocs = docentes.filter(doc => !!completedMap[doc.id]).length;
+                        const pendingDocs = docentes.length - doneDocs;
+                        totalUnits += docentes.length;
+                        completedUnits += doneDocs;
+                        if (pendingDocs > 0) {
+                            if (diffDays < 0) overdueUnits += pendingDocs;
+                            else if (diffDays <= 2) warningUnits += pendingDocs;
+                        }
+                    } else {
+                        totalUnits += 1;
+                        if (t.completed) completedUnits += 1;
+                        else if (diffDays < 0) overdueUnits += 1;
+                        else if (diffDays <= 2) warningUnits += 1;
+                    }
+                });
+            });
+
+            const pct = totalUnits > 0 ? Math.round((completedUnits / totalUnits) * 100) : 0;
+            return { total: totalUnits, completed: completedUnits, overdue: overdueUnits, warning: warningUnits, ontrack: Math.max(0, totalUnits - completedUnits - overdueUnits - warningUnits), pct };
+        }
+
+        function getLatestMeeting() {
+            if (!appState.meetings || appState.meetings.length === 0) return null;
+            return [...appState.meetings].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+        }
+
+        // =====================================================================
+        // LOGO VECTORIAL INSTITUCIONAL INAPEWMA (PARA UI Y PDF)
+        // Los colores se leen de los tokens de marca para que el SVG
+        // sea autónomo también al incrustarse en el PDF.
+        // =====================================================================
+        function getInapewmaLogoSVG(extraClass = '', animated = false) {
+            const c = {
+                red: cssVar('--brand-red'), yellow: cssVar('--brand-yellow'), blue: cssVar('--brand-blue'),
+                green: cssVar('--brand-green'), grey: cssVar('--brand-grey'), white: cssVar('--brand-white'),
+                font: cssVar('--font-wordmark').replace(/"/g, "'")
+            };
+            const animStyles = animated ? `
+                <style>
+                    @keyframes inapewmaStarCelebrate { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-7px) scale(1.18) rotate(8deg); } 70% { transform: translateY(-3px) scale(1.08) rotate(-5deg); } }
+                    @keyframes inapewmaBookWaveLeft { 0%, 100% { transform: rotate(0deg) translateY(0); } 45% { transform: rotate(-3deg) translateY(-3px); } }
+                    @keyframes inapewmaBookWaveRight { 0%, 100% { transform: rotate(0deg) translateY(0); } 45% { transform: rotate(3deg) translateY(-3px); } }
+                    @keyframes inapewmaPeopleCheer { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-4px); } 65% { transform: translateY(-1px); } }
+                    @keyframes inapewmaSparkle { 0%, 100% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1.2); } }
+                    .inp-star { transform-origin: 150px 23px; animation: inapewmaStarCelebrate 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+                    .inp-book-l { transform-origin: 147px 86px; animation: inapewmaBookWaveLeft 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+                    .inp-book-r { transform-origin: 153px 86px; animation: inapewmaBookWaveRight 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+                    .inp-people-c { animation: inapewmaPeopleCheer 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+                    .inp-people-side { animation: inapewmaPeopleCheer 2.4s cubic-bezier(0.65, 0, 0.35, 1) 0.18s infinite; }
+                    .inp-spark-1 { transform-origin: 112px 22px; animation: inapewmaSparkle 2.4s cubic-bezier(0.65, 0, 0.35, 1) 0.2s infinite; }
+                    .inp-spark-2 { transform-origin: 188px 22px; animation: inapewmaSparkle 2.4s cubic-bezier(0.65, 0, 0.35, 1) 0.6s infinite; }
+                    .inp-spark-3 { transform-origin: 150px 6px; animation: inapewmaSparkle 2.4s cubic-bezier(0.65, 0, 0.35, 1) 1.0s infinite; }
+                    @media (prefers-reduced-motion: reduce) { .inp-star, .inp-book-l, .inp-book-r, .inp-people-c, .inp-people-side { animation: none; } .inp-spark-1, .inp-spark-2, .inp-spark-3 { animation: none; opacity: 0; } }
+                </style>` : '';
+
+            const sparklesSVG = animated ? `
+                <circle class="inp-spark-1" cx="112" cy="22" r="3.2" fill="${c.yellow}"/>
+                <circle class="inp-spark-2" cx="188" cy="22" r="3.2" fill="${c.blue}"/>
+                <circle class="inp-spark-3" cx="150" cy="6" r="2.8" fill="${c.green}"/>` : '';
+
+            return `
+            <svg viewBox="0 0 300 185" class="logo ${extraClass}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Corporación Educacional INAPEWMA">
+                ${animStyles}
+                ${sparklesSVG}
+                <polygon class="inp-star" points="150,10 153.5,20 164,20 155.5,26.5 158.8,36.5 150,30.2 141.2,36.5 144.5,26.5 136,20 146.5,20" fill="${c.red}"/>
+                <g class="inp-book-l">
+                    <path d="M144,85 C125,74 102,68 78,66 L74,42 C100,44 124,52 144,66 Z" fill="${c.red}"/>
+                    <path d="M147,82 C131,68 114,59 95,55 L92,31 C113,35 132,46 147,62 Z" fill="${c.yellow}"/>
+                </g>
+                <g class="inp-book-r">
+                    <path d="M153,82 C169,68 186,59 205,55 L208,31 C187,35 168,46 153,62 Z" fill="${c.blue}"/>
+                    <path d="M156,85 C175,74 198,68 222,66 L226,42 C200,44 176,52 156,66 Z" fill="${c.green}"/>
+                </g>
+                <g class="inp-people-side">
+                    <circle cx="106" cy="84" r="9.5" fill="${c.grey}"/>
+                    <path d="M84,72 C75,85 76,112 95,123 C112,132 126,122 127,104 C128,93 121,85 117,77 C115,88 112,96 106,96 C99,96 95,88 94,74 C91,70 86,69 84,72 Z" fill="${c.grey}"/>
+                </g>
+                <g class="inp-people-c">
+                    <circle cx="150" cy="95" r="9.5" fill="${c.grey}"/>
+                    <path d="M128,85 C122,99 124,124 142,131 C158,136 174,126 175,107 C176,96 172,88 168,82 C165,93 159,106 150,106 C141,106 135,93 132,82 C130,82 129,83 128,85 Z" fill="${c.grey}"/>
+                </g>
+                <g class="inp-people-side">
+                    <circle cx="194" cy="84" r="9.5" fill="${c.grey}"/>
+                    <path d="M216,72 C225,85 224,112 205,123 C188,132 174,122 173,104 C172,93 179,85 183,77 C185,88 188,96 194,96 C201,96 205,88 206,74 C209,70 214,69 216,72 Z" fill="${c.grey}"/>
+                </g>
+                <text x="150" y="156" text-anchor="middle" font-family="${c.font}" font-weight="700" font-size="27" letter-spacing="2.5" fill="${c.grey}">INAPEWMA</text>
+                <rect x="64" y="162" width="172" height="17" rx="4" fill="${c.red}"/>
+                <text x="150" y="173.5" text-anchor="middle" font-family="${c.font}" font-weight="600" font-size="8.6" letter-spacing="1.4" fill="${c.white}">CORPORACIÓN EDUCACIONAL</text>
+            </svg>`;
+        }
+
+        // =====================================================================
+        // SESIÓN
+        // =====================================================================
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById('login-username').value.trim().toLowerCase();
+            const passwordInput = document.getElementById('login-password').value;
+
+            const foundUser = appState.users.find(u => u.username.toLowerCase() === usernameInput && u.password === passwordInput);
+
+            if (!foundUser) {
+                showToast('Usuario o clave de acceso incorrectos.', 'error');
+                document.getElementById('login-password').focus();
+                return;
+            }
+
+            currentUser = foundUser;
+            showToast(`Bienvenido/a, ${currentUser.name}`, 'success');
+            enterAppShell();
+
+            if (currentUser.mustChangePassword) openPasswordModal(true);
+        });
+
+        function enterAppShell() {
+            document.getElementById('login-view').classList.add('hidden');
+            const shell = document.getElementById('app-shell');
+            shell.classList.remove('hidden');
+            shell.classList.add('flex');
+
+            document.getElementById('current-user-name').textContent = currentUser.name;
+            document.getElementById('current-user-role').textContent = currentUser.isAdmin ? 'Administrador' : currentUser.role;
+            document.getElementById('header-backup-btn').classList.toggle('hidden', !currentUser.isAdmin);
+
+            buildNavigationTabs();
+            switchTab(currentUser.isAdmin ? 'admin-tab-nomina' : 'user-tab-ultima');
+            setSyncStatus(appsScriptReady() ? 'ok' : 'off');
+            pullFromAppsScript({ silent: true });
+        }
+
+        function logout() {
+            currentUser = null;
+            currentTabId = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('flex');
+            document.getElementById('login-view').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+            showToast('Sesión cerrada correctamente.', 'info');
+        }
+
+        let forcedPasswordChange = false;
+        function openPasswordModal(isForced = false) {
+            forcedPasswordChange = isForced;
+            document.getElementById('new-pass-1').value = '';
+            document.getElementById('new-pass-2').value = '';
+            document.getElementById('cancel-pass-btn').style.display = isForced ? 'none' : '';
+            document.getElementById('password-modal-desc').textContent = isForced
+                ? 'Primer ingreso detectado: debe cambiar su clave temporal antes de continuar.'
+                : 'Actualice su clave de acceso personal para el sistema.';
+            openModal('password-modal');
+            document.getElementById('new-pass-1').focus();
+        }
+
+        function closePasswordModal() {
+            if (forcedPasswordChange) return;
+            closeModal('password-modal');
+        }
+
+        document.getElementById('change-password-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const p1 = document.getElementById('new-pass-1').value;
+            const p2 = document.getElementById('new-pass-2').value;
+            if (p1 !== p2) {
+                showToast('Las contraseñas ingresadas no coinciden.', 'error');
+                document.getElementById('new-pass-2').focus();
+                return;
+            }
+            const uid = currentUser.id;
+            mutate(s => {
+                const u = s.users.find(x => x.id === uid);
+                if (u) { u.password = p1; u.mustChangePassword = false; }
+            });
+            currentUser = appState.users.find(u => u.id === uid) || currentUser;
+            forcedPasswordChange = false;
+            closeModal('password-modal');
+            showToast('Clave actualizada con éxito.', 'success');
+            if (currentUser.isAdmin) renderTeamTable();
+        });
+
+        // =====================================================================
+        // COPIA DE SEGURIDAD DEL CÓDIGO Y BASE DE DATOS
+        // =====================================================================
+        function openBackupModal() {
+            fillSyncForm();
+            openModal('backup-modal');
+        }
+
+        function closeBackupModal() {
+            closeModal('backup-modal');
+        }
+
+        function triggerFileDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function downloadJsonDataBackup() {
+            const blob = new Blob([JSON.stringify(buildDataPayload(), null, 2)], { type: 'application/json;charset=utf-8' });
+            triggerFileDownload(blob, `Respaldo_Datos_INAPEWMA_${getRelativeDateStr(0)}.json`);
+            showToast('Copia de seguridad JSON descargada correctamente.', 'success');
+        }
+
+        function buildFullHtmlBackup() {
+            // Clona el documento en estado limpio: login visible, modales cerrados y sin credenciales escritas.
+            const clonedDoc = document.documentElement.cloneNode(true);
+            const loginView = clonedDoc.querySelector('#login-view');
+            const appShell = clonedDoc.querySelector('#app-shell');
+            if (loginView) loginView.classList.remove('hidden');
+            if (appShell) { appShell.classList.add('hidden'); appShell.classList.remove('flex'); }
+            clonedDoc.querySelectorAll('.modal').forEach(m => { m.classList.add('hidden'); m.classList.remove('flex'); });
+            clonedDoc.querySelectorAll('input').forEach(i => i.removeAttribute('value'));
+            const toasts = clonedDoc.querySelector('#toast-container');
+            if (toasts) toasts.innerHTML = '';
+
+            const serializedState = JSON.stringify(appState).replace(/<\/script>/gi, '<\\/script>');
+            const backupScript = document.createElement('script');
+            backupScript.textContent = `
+                (function() {
+                    const embeddedBackup = ${serializedState};
+                    if (!localStorage.getItem('${STORAGE_KEY}')) {
+                        localStorage.setItem('${STORAGE_KEY}', JSON.stringify(embeddedBackup));
+                    }
+                })();
+            `;
+            const body = clonedDoc.querySelector('body');
+            body.insertBefore(backupScript, body.firstChild);
+            return '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
+        }
+
+        function downloadFullHtmlBackup() {
+            const blob = new Blob([buildFullHtmlBackup()], { type: 'text/html;charset=utf-8' });
+            triggerFileDownload(blob, `Backup_Codigo_CEIA_INAPEWMA_${getRelativeDateStr(0)}.html`);
+            showToast('Copia de seguridad completa del código HTML descargada.', 'success');
+        }
+
+        function restoreJsonDataBackup() {
+            const input = document.getElementById('restore-backup-input');
+            const file = input && input.files && input.files[0];
+            if (!file) {
+                showToast('Seleccione un archivo de respaldo (.json) primero.', 'warning');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    const restoredState = parsed.state || parsed;
+                    if (!isValidState(restoredState)) throw new Error('Formato inválido');
+                    closeBackupModal();
+                    replaceState(restoredState, 'la copia de seguridad');
+                    if (currentTabId === 'admin-tab-nomina') renderTeamTable();
+                } catch (err) {
+                    showToast('El archivo seleccionado no es un respaldo válido.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =====================================================================
+        // NAVEGACIÓN POR PESTAÑAS
+        // =====================================================================
+        function buildNavigationTabs() {
+            const nav = document.getElementById('main-nav-tabs');
+            const tabs = currentUser.isAdmin
+                ? [
+                    { id: 'admin-tab-nomina', label: 'Nómina de equipo', icon: 'fa-users' },
+                    { id: 'admin-tab-monitoreo', label: 'Monitoreo última reunión', icon: 'fa-chart-line' },
+                    { id: 'admin-tab-actas', label: 'Aceptación de actas', icon: 'fa-file-signature' },
+                    { id: 'admin-tab-crear', label: 'Crear nueva reunión', icon: 'fa-calendar-plus' }
+                ]
+                : [
+                    { id: 'user-tab-ultima', label: 'Última reunión y mis tareas', icon: 'fa-list-check' },
+                    { id: 'user-tab-historial', label: 'Historial de reuniones', icon: 'fa-folder-open' }
+                ];
+
+            nav.innerHTML = tabs.map(t => `
+                <button type="button" role="tab" aria-selected="false" aria-controls="${t.id}" data-tab="${t.id}" onclick="switchTab('${t.id}')" class="nav-tab-btn tab">
+                    <i class="fa-solid ${t.icon}" aria-hidden="true"></i>
+                    <span>${t.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderTab(tabId) {
+            if (tabId === 'admin-tab-nomina') renderTeamTable();
+            if (tabId === 'admin-tab-monitoreo') renderAdminMonitoreo();
+            if (tabId === 'admin-tab-actas') renderActaSignaturesReport();
+            if (tabId === 'admin-tab-crear') initMeetingBuilder();
+            if (tabId === 'user-tab-ultima') renderUserLatestMeeting();
+            if (tabId === 'user-tab-historial') renderMeetingsHistory();
+        }
+
+        function switchTab(tabId) {
+            currentTabId = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(tabId);
+            if (target) target.classList.remove('hidden');
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.setAttribute('aria-selected', btn.dataset.tab === tabId ? 'true' : 'false');
+            });
+            renderTab(tabId);
+        }
+
+        // =====================================================================
+        // ADMINISTRADOR 1: GESTIÓN DE NÓMINA Y ROLES
+        // =====================================================================
+        const ROLE_OPTIONS = ['docente', 'inspectora', 'psicopedagoga', 'directora', 'administrativo'];
+
+        document.getElementById('add-member-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const name = document.getElementById('member-name').value.trim();
+            const role = document.getElementById('member-role').value;
+            const email = document.getElementById('member-email').value.trim();
+            const username = document.getElementById('member-username').value.trim().toLowerCase();
+
+            if (appState.users.some(u => u.username.toLowerCase() === username)) {
+                showToast('El nombre de usuario ya existe en la nómina.', 'error');
+                document.getElementById('member-username').focus();
+                return;
+            }
+
+            const tempPass = 'INAP' + Math.floor(1000 + Math.random() * 9000);
+            const newUser = { id: 'u-' + Date.now(), name, role, isAdmin: false, email, username, password: tempPass, mustChangePassword: true };
+
+            mutate(s => {
+                if (!s.users.some(u => u.id === newUser.id || u.username.toLowerCase() === newUser.username)) s.users.push(Object.assign({}, newUser));
+            });
+            renderTeamTable();
+            this.reset();
+
+            showEmailModal(
+                email,
+                'Bienvenido/a al Sistema de Gestión de Resultados - CEIA INAPEWMA Coronel',
+                `<p>Estimado/a <strong>${esc(name)}</strong>,</p>
+                 <p>Se ha creado su cuenta institucional con el rol de <strong class="capitalize">${esc(role)}</strong>.</p>
+                 <div class="cred">
+                    <div><strong>Usuario:</strong> ${esc(username)}</div>
+                    <div><strong>Clave temporal:</strong> ${esc(tempPass)}</div>
+                 </div>
+                 <p>Al iniciar sesión por primera vez, el sistema le solicitará actualizar su contraseña personal.</p>`
+            );
+        });
+
+        function renderTeamTable() {
+            const tbody = document.getElementById('team-table-body');
+            const teamMembers = appState.users.filter(u => !u.isAdmin);
+            document.getElementById('team-count-badge').textContent = `${teamMembers.length} integrantes`;
+
+            if (teamMembers.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Aún no hay integrantes. Agregue el primero con el formulario de arriba.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = teamMembers.map(member => `
+                <tr>
+                    <td data-label="Integrante"><span class="cell-strong">${esc(member.name)}</span></td>
+                    <td data-label="Rol institucional">
+                        <select onchange="updateMemberRole('${member.id}', this.value)" class="input input-sm capitalize" aria-label="Rol de ${esc(member.name)}">
+                            ${ROLE_OPTIONS.map(r => `<option value="${r}" ${member.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td data-label="Correo electrónico" class="muted">${esc(member.email)}</td>
+                    <td data-label="Credenciales">
+                        <code class="user-code">${esc(member.username)}</code>
+                        ${member.mustChangePassword ? '<span class="cell-sub warn-text">Clave temporal</span>' : ''}
+                    </td>
+                    <td class="right">
+                        <button type="button" onclick="deleteMember('${member.id}')" title="Eliminar integrante" aria-label="Eliminar a ${esc(member.name)}" class="btn btn-ghost btn-icon">
+                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function updateMemberRole(userId, newRole) {
+            const member = appState.users.find(u => u.id === userId);
+            if (!member) return;
+            mutate(s => { const m = s.users.find(u => u.id === userId); if (m) m.role = newRole; });
+            showToast(`Rol de ${member.name} actualizado a ${newRole}.`, 'success');
+        }
+
+        function deleteMember(userId) {
+            const member = appState.users.find(u => u.id === userId);
+            if (!member) return;
+            customConfirm(
+                'Eliminar integrante',
+                `¿Está seguro de eliminar a ${member.name} de la nómina institucional?`,
+                () => {
+                    mutate(s => { s.users = s.users.filter(u => u.id !== userId); });
+                    renderTeamTable();
+                    showToast('Integrante eliminado de la nómina.', 'info');
+                }
+            );
+        }
+
+        // =====================================================================
+        // ADMINISTRADOR 2: MONITOREO DE CUMPLIMIENTO ÚLTIMA REUNIÓN
+        // =====================================================================
+        function renderSemaforo(metrics) {
+            const segs = [
+                { cls: 'ok', n: metrics.completed, label: 'Al día', caption: 'Tareas completadas y verificadas', tone: 'is-ok' },
+                { cls: 'ontrack', n: metrics.ontrack, label: 'En plazo', caption: 'Pendientes con tiempo disponible', tone: '' },
+                { cls: 'warn', n: metrics.warning, label: 'Por vencer (≤ 2 días)', caption: 'Alertas preventivas activas', tone: 'is-warn' },
+                { cls: 'danger', n: metrics.overdue, label: 'Atrasados', caption: 'Plazo expirado sin cierre', tone: 'is-danger' }
+            ];
+            const bar = metrics.total > 0
+                ? segs.filter(s => s.n > 0).map(s => `<span class="seg seg-${s.cls}" style="flex:${s.n} 0 0"></span>`).join('')
+                : '<span class="seg seg-empty"></span>';
+            return `
+                <section class="semaforo" aria-label="Semáforo de cumplimiento">
+                    <div class="semaforo-figure">
+                        <span class="figure">${metrics.pct}%</span>
+                        <p>Nivel de cumplimiento global: ${metrics.completed} de ${metrics.total} compromisos individuales al día.</p>
+                    </div>
+                    <div class="semaforo-bar" role="img" aria-label="${segs.map(s => `${s.label}: ${s.n}`).join(', ')}">${bar}</div>
+                    <dl class="stats">
+                        ${segs.map(s => `
+                            <div class="stat">
+                                <dt><span class="swatch swatch-${s.cls}" aria-hidden="true"></span>${s.label}</dt>
+                                <dd class="${s.tone}">${s.n}</dd>
+                                <p>${s.caption}</p>
+                            </div>`).join('')}
+                    </dl>
+                </section>`;
+        }
+
+        function renderAdminMonitoreo() {
+            const latest = getLatestMeeting();
+            const headerEl = document.getElementById('admin-monitoreo-header');
+            const kpisEl = document.getElementById('admin-monitoreo-kpis');
+            const tableEl = document.getElementById('admin-monitoreo-table-container');
+
+            if (!latest) {
+                headerEl.innerHTML = `<div class="empty"><p>No hay reuniones registradas todavía.</p><p style="margin-top:var(--space-md)"><button type="button" class="btn btn-primary" onclick="switchTab('admin-tab-crear')">Crear nueva reunión</button></p></div>`;
+                kpisEl.innerHTML = '';
+                tableEl.innerHTML = '';
+                return;
+            }
+
+            const metrics = getMeetingComplianceMetrics(latest);
+            headerEl.innerHTML = `
+                <div class="page-head">
+                    <div>
+                        <span class="kicker">${esc(latest.type)}</span>
+                        <h2>${esc(latest.title)}</h2>
+                        <p class="lede"><i class="fa-regular fa-calendar" aria-hidden="true"></i> Realizada el <span class="num">${formatDateCL(latest.date)}</span></p>
+                    </div>
+                    <button type="button" onclick="exportMeetingToPDF('${latest.id}')" class="btn btn-primary">
+                        <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Descargar reporte oficial PDF
+                    </button>
+                </div>`;
+
+            kpisEl.innerHTML = renderSemaforo(metrics);
+
+            const docentes = getDocentesList();
+            let rowsHtml = '';
+            latest.agreements.forEach(ag => {
+                ag.tasks.forEach(t => {
+                    const resp = getUserById(t.responsibleId);
+                    const status = getTaskComplianceStatus(t);
+                    let progressBarHtml = '';
+                    if (t.responsibleId === 'ROLE_ALL_DOCENTES' && docentes.length > 0) {
+                        const doneCount = docentes.filter(d => !!(t.completedBy || {})[d.id]).length;
+                        const pct = Math.round((doneCount / docentes.length) * 100);
+                        progressBarHtml = `
+                            <div style="margin-top:var(--space-xs)">
+                                <div class="meter-label"><span>Avance grupal: ${pct}%</span><span>${doneCount}/${docentes.length}</span></div>
+                                <div class="meter"><span style="width:${pct}%"></span></div>
+                            </div>`;
+                    }
+                    rowsHtml += `
+                        <tr>
+                            <td data-label="Acuerdo" class="cell-strong">${esc(ag.text)}</td>
+                            <td data-label="Tarea">${esc(t.description)}</td>
+                            <td data-label="Responsable">
+                                <span class="cell-strong">${esc(resp.name)}</span>
+                                <span class="cell-sub capitalize">${esc(resp.role)}</span>
+                            </td>
+                            <td data-label="Verificador">
+                                <span class="verifier"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>${esc(t.verifier || 'Sin verificador especificado')}</span></span>
+                            </td>
+                            <td data-label="Plazo" class="num nowrap">${formatDateCL(t.deadline)}</td>
+                            <td data-label="Nivel de cumplimiento">
+                                <span class="badge ${status.badgeClass}"><i class="fa-solid ${status.icon}" aria-hidden="true"></i> ${status.label}</span>
+                                <span class="cell-sub">${esc(status.subtext)}</span>
+                                ${progressBarHtml}
+                            </td>
+                        </tr>`;
+                });
+            });
+
+            tableEl.innerHTML = `
+                <div class="section-head"><h3>Acuerdos y tareas</h3></div>
+                <div class="table-wrap">
+                    <table class="data stackable">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width:20%">Acuerdo</th>
+                                <th scope="col" style="width:20%">Tarea</th>
+                                <th scope="col">Responsable</th>
+                                <th scope="col">Verificador</th>
+                                <th scope="col">Plazo</th>
+                                <th scope="col">Nivel de cumplimiento</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml || '<tr class="empty-row"><td colspan="6">Esta reunión no tiene tareas registradas.</td></tr>'}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        // =====================================================================
+        // ADMINISTRADOR 3: REPORTE DE ACEPTACIÓN DE ACTAS
+        // =====================================================================
+        function renderActaSignaturesReport(selectedMeetingId = null) {
+            const selectorWrap = document.getElementById('acta-meeting-selector-wrap');
+            const summaryEl = document.getElementById('acta-signatures-summary');
+            const tbody = document.getElementById('acta-signatures-tbody');
+
+            if (appState.meetings.length === 0) {
+                selectorWrap.innerHTML = '';
+                summaryEl.innerHTML = '';
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="5">No existen reuniones registradas.</td></tr>';
+                return;
+            }
+
+            const sorted = [...appState.meetings].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const meeting = sorted.find(m => m.id === selectedMeetingId) || sorted[0];
+
+            selectorWrap.innerHTML = `
+                <div class="field">
+                    <label for="acta-meeting-select" class="label">Reunión</label>
+                    <select id="acta-meeting-select" onchange="renderActaSignaturesReport(this.value)" class="input">
+                        ${sorted.map(m => `<option value="${m.id}" ${m.id === meeting.id ? 'selected' : ''}>${formatDateCL(m.date)}, ${esc(m.title)}</option>`).join('')}
+                    </select>
+                </div>`;
+
+            const sigs = meeting.signatures || [];
+            const signedCount = sigs.filter(s => s.signed).length;
+            const pendingCount = sigs.length - signedCount;
+            const pct = sigs.length > 0 ? Math.round((signedCount / sigs.length) * 100) : 0;
+
+            summaryEl.innerHTML = `
+                <div class="stat">
+                    <dt>Porcentaje de firmas</dt>
+                    <dd>${pct}%</dd>
+                    <p>${signedCount} de ${sigs.length} asistentes</p>
+                </div>
+                <div class="stat">
+                    <dt><span class="swatch swatch-ok" aria-hidden="true"></span>Actas aceptadas (visto bueno)</dt>
+                    <dd class="is-ok">${signedCount}</dd>
+                </div>
+                <div class="stat">
+                    <dt><span class="swatch swatch-warn" aria-hidden="true"></span>Pendientes de firma</dt>
+                    <dd class="is-warn">${pendingCount}</dd>
+                </div>`;
+
+            tbody.innerHTML = sigs.map(s => {
+                const u = getUserById(s.userId);
+                return `
+                    <tr>
+                        <td data-label="Integrante" class="cell-strong">${esc(u.name)}</td>
+                        <td data-label="Rol" class="capitalize">${esc(u.role)}</td>
+                        <td data-label="Correo notificado" class="muted">${esc(u.email)}</td>
+                        <td data-label="Estado de firma">
+                            ${s.signed
+                                ? '<span class="badge badge-ok"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Visto bueno otorgado</span>'
+                                : '<span class="badge badge-warn"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Pendiente de firma</span>'}
+                        </td>
+                        <td data-label="Fecha y hora del visto bueno" class="right num nowrap">${esc(s.signedAt || '—')}</td>
+                    </tr>`;
+            }).join('') || '<tr class="empty-row"><td colspan="5">Esta reunión no tiene asistentes registrados.</td></tr>';
+        }
+
+        // =====================================================================
+        // ADMINISTRADOR 4: CONSTRUCTOR DE NUEVA REUNIÓN
+        // =====================================================================
+        function initMeetingBuilder() {
+            const dateInput = document.getElementById('new-meeting-date');
+            if (!dateInput.value) dateInput.value = getRelativeDateStr(0);
+
+            const grid = document.getElementById('attendees-checkbox-grid');
+            const team = appState.users.filter(u => !u.isAdmin);
+            grid.innerHTML = team.map(u => `
+                <label class="check">
+                    <input type="checkbox" value="${u.id}" checked class="attendee-checkbox">
+                    <div>
+                        <strong>${esc(u.name)}</strong>
+                        <span class="capitalize">${esc(u.role)}</span>
+                    </div>
+                </label>
+            `).join('') || '<p class="small muted">No hay integrantes en la nómina.</p>';
+
+            if (builderAgreements.length === 0) {
+                builderAgreements = [{
+                    id: 'bag-' + Date.now(),
+                    text: '',
+                    tasks: [{ id: 'bt-' + Date.now(), description: '', responsibleId: 'ROLE_ALL_DOCENTES', verifier: '', deadline: getRelativeDateStr(7) }]
+                }];
+            }
+            renderBuilderMatrix();
+        }
+
+        function toggleSelectAllAttendees() {
+            const boxes = document.querySelectorAll('.attendee-checkbox');
+            const allChecked = Array.from(boxes).every(b => b.checked);
+            boxes.forEach(b => b.checked = !allChecked);
+        }
+
+        function syncMeetingWithGoogleCalendar() {
+            const title = document.getElementById('new-meeting-title').value.trim() || 'Reunión Institucional CEIA INAPEWMA';
+            const type = document.getElementById('new-meeting-type').value;
+            const dateStr = (document.getElementById('new-meeting-date').value || getRelativeDateStr(0)).replace(/-/g, '');
+            const details = encodeURIComponent(`Convocatoria oficial (${type}) - CEIA INAPEWMA Coronel.`);
+            const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dateStr}T090000/${dateStr}T103000&details=${details}&location=${encodeURIComponent('CEIA INAPEWMA, Coronel')}`;
+            window.open(gcalUrl, '_blank', 'noopener');
+            showToast('Abriendo Google Calendar para sincronizar fecha…', 'info');
+        }
+
+        function newBuilderTask() {
+            return { id: 'bt-' + Date.now() + Math.random(), description: '', responsibleId: 'ROLE_ALL_DOCENTES', verifier: '', deadline: getRelativeDateStr(7) };
+        }
+
+        function addAgreementRow() {
+            builderAgreements.push({ id: 'bag-' + Date.now() + Math.random(), text: '', tasks: [newBuilderTask()] });
+            renderBuilderMatrix();
+        }
+
+        function removeAgreementRow(agIndex) {
+            if (builderAgreements.length <= 1) {
+                showToast('Debe existir al menos un acuerdo en la reunión.', 'warning');
+                return;
+            }
+            builderAgreements.splice(agIndex, 1);
+            renderBuilderMatrix();
+        }
+
+        function addTaskToAgreement(agIndex) {
+            builderAgreements[agIndex].tasks.push(newBuilderTask());
+            renderBuilderMatrix();
+        }
+
+        function removeTaskFromAgreement(agIndex, taskIndex) {
+            if (builderAgreements[agIndex].tasks.length <= 1) {
+                showToast('Cada acuerdo debe tener al menos una tarea asociada.', 'warning');
+                return;
+            }
+            builderAgreements[agIndex].tasks.splice(taskIndex, 1);
+            renderBuilderMatrix();
+        }
+
+        function renderBuilderMatrix() {
+            const tbody = document.getElementById('builder-matrix-body');
+            const team = appState.users.filter(u => !u.isAdmin);
+            const docentesCount = getDocentesList().length;
+
+            let html = '';
+            builderAgreements.forEach((ag, agIdx) => {
+                const rowSpan = ag.tasks.length;
+                ag.tasks.forEach((task, tIdx) => {
+                    const statusPreview = getTaskComplianceStatus({ responsibleId: task.responsibleId, deadline: task.deadline, completed: false, completedBy: {} });
+
+                    html += '<tr>';
+                    if (tIdx === 0) {
+                        html += `
+                            <td rowspan="${rowSpan}" class="agreement-cell">
+                                <textarea oninput="builderAgreements[${agIdx}].text = this.value" rows="3" aria-label="Acuerdo ${agIdx + 1}" placeholder="Escriba el acuerdo tomado en reunión…" class="input">${esc(ag.text)}</textarea>
+                                <div class="cell-tools">
+                                    <button type="button" onclick="addTaskToAgreement(${agIdx})" class="link-btn">
+                                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Tarea
+                                    </button>
+                                    <button type="button" onclick="removeAgreementRow(${agIdx})" class="link-btn quiet" aria-label="Eliminar acuerdo ${agIdx + 1}">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </td>`;
+                    }
+                    html += `
+                        <td>
+                            <div class="task-input">
+                                <textarea oninput="builderAgreements[${agIdx}].tasks[${tIdx}].description = this.value" rows="2" aria-label="Tarea ${tIdx + 1} del acuerdo ${agIdx + 1}" placeholder="Detalle la tarea concreta…" class="input">${esc(task.description)}</textarea>
+                                ${ag.tasks.length > 1 ? `<button type="button" onclick="removeTaskFromAgreement(${agIdx}, ${tIdx})" class="btn btn-ghost btn-icon" aria-label="Quitar tarea"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>` : ''}
+                            </div>
+                        </td>
+                        <td>
+                            <select onchange="builderAgreements[${agIdx}].tasks[${tIdx}].responsibleId = this.value" aria-label="Responsable" class="input">
+                                <option value="ROLE_ALL_DOCENTES" ${task.responsibleId === 'ROLE_ALL_DOCENTES' ? 'selected' : ''}>Todos los docentes (${docentesCount})</option>
+                                <optgroup label="Integrantes individuales">
+                                    ${team.map(u => `<option value="${u.id}" ${task.responsibleId === u.id ? 'selected' : ''}>${esc(u.name)} (${esc(u.role)})</option>`).join('')}
+                                </optgroup>
+                            </select>
+                        </td>
+                        <td>
+                            <textarea oninput="builderAgreements[${agIdx}].tasks[${tIdx}].verifier = this.value" rows="2" aria-label="Verificador" placeholder="Medio de verificación o evidencia…" class="input">${esc(task.verifier || '')}</textarea>
+                        </td>
+                        <td>
+                            <input type="date" value="${task.deadline}" aria-label="Plazo" onchange="builderAgreements[${agIdx}].tasks[${tIdx}].deadline = this.value; renderBuilderMatrix();" class="input num">
+                        </td>
+                        <td>
+                            <span class="badge ${statusPreview.badgeClass}"><i class="fa-solid ${statusPreview.icon}" aria-hidden="true"></i> ${statusPreview.label}</span>
+                            <span class="cell-sub">${esc(statusPreview.subtext)}</span>
+                        </td>
+                    </tr>`;
+                });
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        function finalizeAndPublishMeeting() {
+            const type = document.getElementById('new-meeting-type').value;
+            const title = document.getElementById('new-meeting-title').value.trim();
+            const date = document.getElementById('new-meeting-date').value;
+            const attendeeIds = Array.from(document.querySelectorAll('.attendee-checkbox:checked')).map(cb => cb.value);
+
+            if (!title || !date) {
+                showToast('Ingrese el título y la fecha de la reunión.', 'error');
+                document.getElementById(!title ? 'new-meeting-title' : 'new-meeting-date').focus();
+                return;
+            }
+            if (attendeeIds.length === 0) {
+                showToast('Seleccione al menos un integrante asistente.', 'error');
+                return;
+            }
+
+            const cleanedAgreements = builderAgreements
+                .filter(ag => ag.text.trim() !== '')
+                .map((ag, idx) => ({
+                    id: 'ag-' + Date.now() + '-' + idx,
+                    text: ag.text.trim(),
+                    tasks: ag.tasks
+                        .filter(t => t.description.trim() !== '')
+                        .map((t, tIdx) => ({
+                            id: 't-' + Date.now() + '-' + idx + '-' + tIdx,
+                            description: t.description.trim(),
+                            responsibleId: t.responsibleId,
+                            verifier: (t.verifier || '').trim() || 'Registro de cumplimiento verificado',
+                            deadline: t.deadline || date,
+                            completed: false,
+                            completedAt: null,
+                            completedBy: {}
+                        }))
+                }))
+                .filter(ag => ag.tasks.length > 0);
+
+            if (cleanedAgreements.length === 0) {
+                showToast('Complete al menos un acuerdo con su respectiva tarea.', 'error');
+                return;
+            }
+
+            const newMeeting = {
+                id: 'm-' + Date.now(),
+                type,
+                title,
+                date,
+                attendeeIds,
+                signatures: attendeeIds.map(uid => ({ userId: uid, signed: false, signedAt: null })),
+                agreements: cleanedAgreements
+            };
+
+            mutate(s => {
+                if (!s.meetings.some(m => m.id === newMeeting.id)) s.meetings.push(JSON.parse(JSON.stringify(newMeeting)));
+            });
+
+            document.getElementById('new-meeting-title').value = '';
+            builderAgreements = [];
+
+            const recipientEmails = attendeeIds.map(id => getUserById(id).email).filter(Boolean).join(', ');
+            showEmailModal(
+                recipientEmails,
+                `Acta Oficial y Compromisos: ${title} (${formatDateCL(date)})`,
+                `<p>Se ha cerrado la sesión <strong>${esc(type)}: «${esc(title)}»</strong>.</p>
+                 <p>Se adjunta el <strong>acta oficial en formato PDF</strong> con los acuerdos y plazos asignados. Cada asistente debe ingresar a su sesión en la plataforma para revisar sus tareas y otorgar su <strong>visto bueno al acta</strong>.</p>`
+            );
+
+            exportMeetingToPDF(newMeeting.id);
+            switchTab('admin-tab-monitoreo');
+        }
+
+        // =====================================================================
+        // ACCESO GENERAL: ÚLTIMA REUNIÓN, FILTROS, AL DÍA Y VISTO BUENO ACTA
+        // =====================================================================
+        function setUserTaskFilter(mode) {
+            userTaskFilter = mode;
+            document.getElementById('filter-btn-mine').setAttribute('aria-pressed', mode === 'mine' ? 'true' : 'false');
+            document.getElementById('filter-btn-all').setAttribute('aria-pressed', mode === 'all' ? 'true' : 'false');
+            renderUserLatestMeeting();
+        }
+
+        function renderUserLatestMeeting() {
+            const latest = getLatestMeeting();
+            const bannerEl = document.getElementById('user-acta-approval-banner');
+            const titleEl = document.getElementById('user-latest-meeting-title');
+            const metaEl = document.getElementById('user-latest-meeting-meta');
+            const tbody = document.getElementById('user-tasks-tbody');
+            const pdfBtn = document.getElementById('user-download-latest-pdf');
+
+            if (!latest) {
+                titleEl.textContent = 'Sin reuniones registradas';
+                metaEl.textContent = '';
+                bannerEl.innerHTML = '';
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Cuando la dirección registre una reunión, sus tareas aparecerán aquí.</td></tr>';
+                pdfBtn.disabled = true;
+                return;
+            }
+
+            pdfBtn.disabled = false;
+            titleEl.textContent = latest.title;
+            metaEl.textContent = `${latest.type}, ${formatDateCL(latest.date)}`;
+            pdfBtn.onclick = () => exportMeetingToPDF(latest.id);
+
+            const sigRecord = (latest.signatures || []).find(s => s.userId === currentUser.id);
+            if (sigRecord && sigRecord.signed) {
+                bannerEl.innerHTML = `
+                    <div class="notice notice-ok">
+                        <div class="notice-body">
+                            <i class="fa-solid fa-file-circle-check" aria-hidden="true"></i>
+                            <div>
+                                <strong>Acta firmada: visto bueno otorgado</strong>
+                                <p>Registrado el <span class="num">${esc(sigRecord.signedAt)}</span></p>
+                            </div>
+                        </div>
+                    </div>`;
+            } else if (sigRecord) {
+                bannerEl.innerHTML = `
+                    <div class="notice">
+                        <div class="notice-body">
+                            <i class="fa-solid fa-signature" aria-hidden="true"></i>
+                            <div>
+                                <strong>Acción requerida: visto bueno de acta pendiente</strong>
+                                <p>Revise los acuerdos de esta sesión y confirme su recepción digital.</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="approveMeetingActa('${latest.id}')" class="btn btn-primary">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i> Dar visto bueno al acta
+                        </button>
+                    </div>`;
+            } else {
+                bannerEl.innerHTML = '';
+            }
+
+            let rows = '';
+            latest.agreements.forEach(ag => {
+                ag.tasks.forEach(t => {
+                    const assignedToMe = isTaskAssignedToUser(t, currentUser);
+                    if (userTaskFilter === 'mine' && !assignedToMe) return;
+
+                    const resp = getUserById(t.responsibleId);
+                    const status = getTaskComplianceStatus(t, assignedToMe ? currentUser.id : null);
+                    const isCompletedForUser = status.code === 'completed';
+
+                    rows += `
+                        <tr>
+                            <td data-label="Acuerdo" class="cell-strong">${esc(ag.text)}</td>
+                            <td data-label="Tarea">${esc(t.description)}</td>
+                            <td data-label="Responsable"><span class="cell-strong ${assignedToMe ? 'cell-mine' : ''}">${esc(resp.name)}</span></td>
+                            <td data-label="Verificador" class="muted">${esc(t.verifier || '—')}</td>
+                            <td data-label="Plazo" class="num nowrap">${formatDateCL(t.deadline)}</td>
+                            <td data-label="Estado de cumplimiento">
+                                <span class="badge ${status.badgeClass}"><i class="fa-solid ${status.icon}" aria-hidden="true"></i> ${status.label}</span>
+                                <span class="cell-sub">${esc(status.subtext)}</span>
+                            </td>
+                            <td class="right">
+                                ${assignedToMe ? `
+                                    <button type="button" onclick="toggleUserTaskDone('${latest.id}', '${ag.id}', '${t.id}')" class="btn ${isCompletedForUser ? '' : 'btn-ok'}">
+                                        ${isCompletedForUser ? '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reabrir' : '<i class="fa-solid fa-check" aria-hidden="true"></i> Marcar al día'}
+                                    </button>` : '<span class="small muted">Solo lectura</span>'}
+                            </td>
+                        </tr>`;
+                });
+            });
+
+            tbody.innerHTML = rows || `<tr class="empty-row"><td colspan="7">No hay tareas bajo el filtro seleccionado.</td></tr>`;
+        }
+
+        function toggleUserTaskDone(meetingId, agreementId, taskId) {
+            const findTask = (s) => {
+                const meeting = s.meetings.find(m => m.id === meetingId);
+                const ag = meeting && meeting.agreements.find(a => a.id === agreementId);
+                return ag && ag.tasks.find(t => t.id === taskId);
+            };
+            const task = findTask(appState);
+            if (!task) return;
+
+            const todayStr = getRelativeDateStr(0);
+            const uid = currentUser.id;
+            const isGroup = task.responsibleId === 'ROLE_ALL_DOCENTES';
+            const markDone = isGroup ? !(task.completedBy && task.completedBy[uid]) : !task.completed;
+
+            mutate(s => {
+                const t = findTask(s);
+                if (!t) return;
+                if (t.responsibleId === 'ROLE_ALL_DOCENTES') {
+                    if (!t.completedBy) t.completedBy = {};
+                    if (markDone) t.completedBy[uid] = todayStr;
+                    else delete t.completedBy[uid];
+                } else {
+                    t.completed = markDone;
+                    t.completedAt = markDone ? todayStr : null;
+                }
+            });
+
+            if (isGroup) showToast(markDone ? '¡Excelente! Su compromiso ha sido marcado al día.' : 'Tarea marcada nuevamente como pendiente.', markDone ? 'success' : 'info');
+            else showToast(markDone ? '¡Tarea marcada al día!' : 'Tarea reabierta como pendiente.', markDone ? 'success' : 'info');
+            renderUserLatestMeeting();
+        }
+
+        function approveMeetingActa(meetingId) {
+            const meeting = appState.meetings.find(m => m.id === meetingId);
+            if (!meeting) return;
+            const uid = currentUser.id;
+            const sig = (meeting.signatures || []).find(s => s.userId === uid);
+            if (!sig || sig.signed) return;
+            const now = new Date();
+            const signedAt = `${formatDateCL(getRelativeDateStr(0))} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            mutate(s => {
+                const m = s.meetings.find(x => x.id === meetingId);
+                const sg = m && (m.signatures || []).find(x => x.userId === uid);
+                if (sg && !sg.signed) { sg.signed = true; sg.signedAt = signedAt; }
+            });
+            renderUserLatestMeeting();
+            showToast('Visto bueno registrado correctamente en el acta oficial.', 'success');
+        }
+
+        // =====================================================================
+        // ACCESO GENERAL 2: HISTORIAL DE REUNIONES
+        // =====================================================================
+        function renderMeetingsHistory() {
+            const grid = document.getElementById('meetings-history-grid');
+            const sorted = [...appState.meetings].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (sorted.length === 0) {
+                grid.innerHTML = '<p class="empty" style="grid-column:1 / -1">Aún no hay reuniones registradas.</p>';
+                return;
+            }
+
+            grid.innerHTML = sorted.map(m => {
+                const metrics = getMeetingComplianceMetrics(m);
+                return `
+                    <article class="card">
+                        <div>
+                            <div class="card-meta"><span class="type">${esc(m.type)}</span><span class="num">${formatDateCL(m.date)}</span></div>
+                            <h3>${esc(m.title)}</h3>
+                            <div class="meter-label"><span>Cumplimiento</span><span>${metrics.pct}%</span></div>
+                            <div class="meter"><span style="width:${metrics.pct}%"></span></div>
+                        </div>
+                        <div class="card-actions">
+                            <button type="button" onclick="openMeetingDetailModal('${m.id}')" class="btn">Ver acuerdos</button>
+                            <button type="button" onclick="exportMeetingToPDF('${m.id}')" class="btn btn-icon" title="Descargar acta PDF" aria-label="Descargar acta PDF de ${esc(m.title)}">
+                                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </article>`;
+            }).join('');
+        }
+
+        function openMeetingDetailModal(meetingId) {
+            const m = appState.meetings.find(x => x.id === meetingId);
+            if (!m) return;
+            document.getElementById('modal-meeting-type').textContent = `${m.type}, ${formatDateCL(m.date)}`;
+            document.getElementById('modal-meeting-title').textContent = m.title;
+            document.getElementById('modal-download-pdf-btn').onclick = () => exportMeetingToPDF(m.id);
+
+            document.getElementById('modal-meeting-content').innerHTML = `<div>${m.agreements.map((ag, idx) => `
+                <div class="agreement">
+                    <h4><span>Acuerdo ${idx + 1}.</span> ${esc(ag.text)}</h4>
+                    <ul class="task-list">
+                        ${ag.tasks.map(t => {
+                            const resp = getUserById(t.responsibleId);
+                            const st = getTaskComplianceStatus(t);
+                            return `
+                                <li>
+                                    <div class="task-text">
+                                        <strong>${esc(t.description)}</strong>
+                                        <p>Responsable: ${esc(resp.name)}. Plazo: <span class="num">${formatDateCL(t.deadline)}</span>.</p>
+                                        <p>Verificador: ${esc(t.verifier || 'No especificado')}</p>
+                                    </div>
+                                    <span class="badge ${st.badgeClass}">${st.label}</span>
+                                </li>`;
+                        }).join('')}
+                    </ul>
+                </div>`).join('')}</div>`;
+
+            openModal('meeting-detail-modal');
+        }
+
+        function closeMeetingDetailModal() {
+            closeModal('meeting-detail-modal');
+        }
+
+        // =====================================================================
+        // MODAL CORREO Y EXPORTACIÓN DE ACTA EN PDF
+        // =====================================================================
+        function showEmailModal(to, subject, htmlBody) {
+            document.getElementById('email-to').textContent = to;
+            document.getElementById('email-subject').textContent = subject;
+            document.getElementById('email-body').innerHTML = htmlBody;
+            openModal('email-preview-modal');
+        }
+
+        function closeEmailModal() {
+            closeModal('email-preview-modal');
+        }
+
+        function exportMeetingToPDF(meetingId) {
+            const m = appState.meetings.find(x => x.id === meetingId);
+            if (!m) return;
+
+            const metrics = getMeetingComplianceMetrics(m);
+            const wrapper = document.getElementById('pdf-export-wrapper');
+            const docContainer = document.getElementById('pdf-document-content');
+
+            // Carta horizontal (11 x 8,5 in a 96 DPI) con margen de 10 mm: ancho útil ~984 px
+            const pageWidthPx = 984;
+            docContainer.style.width = `${pageWidthPx}px`;
+            docContainer.style.maxWidth = 'none';
+            docContainer.style.padding = '16px 20px';
+            docContainer.style.margin = '0 auto';
+            docContainer.style.backgroundColor = 'var(--pdf-paper)';
+            docContainer.style.boxSizing = 'border-box';
+
+            const cell = 'border:1px solid var(--pdf-rule); padding:7px 8px; font-size:10.5px; line-height:1.35; vertical-align:top; word-break:break-word; overflow-wrap:anywhere;';
+            const tones = {
+                completed: ['--pdf-ok-bg', '--pdf-ok-ink', '--pdf-ok-line'],
+                overdue: ['--pdf-danger-bg', '--pdf-danger-ink', '--pdf-danger-line'],
+                warning: ['--pdf-warn-bg', '--pdf-warn-ink', '--pdf-warn-line'],
+                ontrack: ['--pdf-neutral-bg', '--pdf-ink-2', '--pdf-rule']
+            };
+
+            let rowsHtml = '';
+            m.agreements.forEach((ag, agIdx) => {
+                (ag.tasks || []).forEach((t, tIdx) => {
+                    const resp = getUserById(t.responsibleId);
+                    const st = getTaskComplianceStatus(t);
+                    const [bg, ink, line] = tones[st.code] || tones.ontrack;
+                    rowsHtml += `
+                        <tr style="page-break-inside: avoid; break-inside: avoid;">
+                            <td style="${cell}"><strong style="color:var(--pdf-ink);">#${agIdx + 1}.${tIdx + 1}</strong> ${esc(ag.text)}</td>
+                            <td style="${cell}">${esc(t.description)}</td>
+                            <td style="${cell}">
+                                <div style="font-weight:600; color:var(--pdf-ink);">${esc(resp.name)}</div>
+                                <div style="font-size:9.5px; color:var(--pdf-ink-3); text-transform:capitalize;">${esc(resp.role)}</div>
+                            </td>
+                            <td style="${cell}">${esc(t.verifier || '—')}</td>
+                            <td style="${cell} font-size:10px; white-space:nowrap; font-variant-numeric:tabular-nums;">${formatDateCL(t.deadline)}</td>
+                            <td style="${cell} font-size:10px;">
+                                <span style="display:inline-block; padding:2px 7px; border-radius:999px; font-weight:600; background:var(${bg}); color:var(${ink}); border:1px solid var(${line});">${st.label}</span>
+                                ${st.subtext ? `<div style="font-size:9px; color:var(--pdf-ink-2); margin-top:3px;">${esc(st.subtext)}</div>` : ''}
+                            </td>
+                        </tr>`;
+                });
+            });
+
+            const signaturesHtml = (m.signatures || []).map(s => {
+                const u = getUserById(s.userId);
+                const isSigned = !!s.signed;
+                return `
+                    <div style="display:inline-block; width:23%; margin:0 1% 8px 0; padding:6px 8px; border:1px solid var(${isSigned ? '--pdf-ok-line' : '--pdf-warn-line'}); background:var(${isSigned ? '--pdf-ok-bg' : '--pdf-warn-bg'}); border-radius:6px; vertical-align:top; box-sizing:border-box;">
+                        <div style="font-size:10px; font-weight:600; color:var(--pdf-ink); word-break:break-word;">${esc(u.name)}</div>
+                        <div style="font-size:9px; color:var(--pdf-ink-3); text-transform:capitalize;">${esc(u.role)}</div>
+                        <div style="font-size:9px; font-weight:600; margin-top:2px; color:var(${isSigned ? '--pdf-ok-ink' : '--pdf-warn-ink'});">
+                            ${isSigned ? '✓ Firmado (' + esc(s.signedAt) + ')' : '◷ Pendiente'}
+                        </div>
+                    </div>`;
+            }).join('');
+
+            const th = 'border:1px solid var(--pdf-accent); padding:7px 8px; text-align:left; font-weight:600;';
+            docContainer.innerHTML = `
+                <div style="font-family: var(--pdf-font); color: var(--pdf-ink); width: 100%; box-sizing: border-box;">
+                    <table style="width:100%; border-collapse:collapse; border-bottom:3px solid var(--pdf-accent); margin-bottom:12px;">
+                        <tr>
+                            <td style="width:170px; padding:0 12px 10px 0; vertical-align:middle;">
+                                <div style="width:155px; height:96px; overflow:hidden;">${getInapewmaLogoSVG('', false)}</div>
+                            </td>
+                            <td style="padding:0 0 10px 0; vertical-align:middle; text-align:right;">
+                                <div style="font-size:10px; font-weight:600; color:var(--pdf-accent); letter-spacing:1px;">CEIA INAPEWMA CORONEL</div>
+                                <div style="font-size:16px; font-weight:600; color:var(--pdf-ink); margin-top:2px;">ACTA OFICIAL DE ACUERDOS Y SEGUIMIENTO DE RESULTADOS</div>
+                                <div style="font-size:11px; color:var(--pdf-ink-2); margin-top:3px;">
+                                    <strong>Tipo de reunión:</strong> ${esc(m.type)} &nbsp;&nbsp; <strong>Fecha:</strong> ${formatDateCL(m.date)}
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; border-collapse:collapse; background:var(--pdf-well); border:1px solid var(--pdf-rule); margin-bottom:14px;">
+                        <tr>
+                            <td style="padding:10px 12px; vertical-align:middle;">
+                                <div style="font-size:12.5px; font-weight:600; color:var(--pdf-ink);">${esc(m.title)}</div>
+                                <div style="font-size:10.5px; color:var(--pdf-ink-2); margin-top:3px;">
+                                    Nivel de cumplimiento ponderado: <strong style="color:var(--pdf-ink);">${metrics.pct}%</strong>
+                                    (${metrics.completed} de ${metrics.total} compromisos individuales al día;
+                                    <span style="color:var(--pdf-danger-ink); font-weight:600;">${metrics.overdue} atrasados</span>;
+                                    <span style="color:var(--pdf-warn-ink); font-weight:600;">${metrics.warning} por vencer</span>)
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table style="width:100%; table-layout:fixed; border-collapse:collapse; margin-bottom:16px;">
+                        <thead>
+                            <tr style="background:var(--pdf-accent); color:var(--pdf-accent-ink); font-size:9.5px; page-break-inside:avoid; break-inside:avoid;">
+                                <th style="width:20%; ${th}">Acuerdo</th>
+                                <th style="width:22%; ${th}">Tarea desprendida</th>
+                                <th style="width:15%; ${th}">Responsable</th>
+                                <th style="width:17%; ${th}">Verificador</th>
+                                <th style="width:9%; ${th}">Plazo</th>
+                                <th style="width:17%; ${th}">Cumplimiento</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+
+                    <div style="page-break-inside:avoid; break-inside:avoid; border-top:1px solid var(--pdf-rule); padding-top:10px;">
+                        <div style="font-size:11px; font-weight:600; color:var(--pdf-ink); margin-bottom:8px;">Estado de visto bueno y aceptación de acta por asistente:</div>
+                        <div style="width:100%;">${signaturesHtml}</div>
+                    </div>
+                </div>`;
+
+            wrapper.classList.remove('hidden');
+
+            const cleanupAndNotify = (msg, type) => {
+                wrapper.classList.add('hidden');
+                showToast(msg, type);
+            };
+
+            if (typeof html2pdf !== 'undefined') {
+                const opt = {
+                    margin: [10, 10, 10, 10],
+                    filename: `Acta_CEIA_INAPEWMA_${m.date}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false, width: pageWidthPx, windowWidth: pageWidthPx, scrollX: 0, scrollY: 0 },
+                    jsPDF: { unit: 'mm', format: 'letter', orientation: 'landscape' },
+                    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.page-break-inside-avoid'] }
+                };
+                requestAnimationFrame(() => {
+                    html2pdf()
+                        .set(opt)
+                        .from(docContainer)
+                        .save()
+                        .then(() => cleanupAndNotify('Acta y reporte descargados íntegramente en formato PDF.', 'success'))
+                        .catch((err) => {
+                            console.warn('Error generando PDF con html2pdf:', err);
+                            cleanupAndNotify('Abriendo vista de impresión para guardar como PDF.', 'info');
+                            window.print();
+                        });
+                });
+            } else {
+                cleanupAndNotify('Abriendo vista de impresión para guardar como PDF.', 'info');
+                window.print();
+            }
+        }
+
+        // =====================================================================
+        // INICIALIZACIÓN
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('login-logo-container').innerHTML = getInapewmaLogoSVG('', true);
+            document.getElementById('header-logo-container').innerHTML = getInapewmaLogoSVG('', false);
+            setSyncStatus(appsScriptReady() ? 'ok' : 'off');
+            // Trae la versión compartida antes de iniciar sesión, para que la nómina esté al día.
+            pullFromAppsScript({ silent: true });
+        });
+
+        setInterval(() => {
+            if (currentUser && document.visibilityState === 'visible') pullFromAppsScript({ silent: true });
+        }, 60000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (currentUser && document.visibilityState === 'visible') pullFromAppsScript({ silent: true });
+        });
+    </script>
+</body>
+</html>
