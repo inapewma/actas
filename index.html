@@ -2,9 +2,17 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gestión de resultados y acuerdos · CEIA INAPEWMA Coronel</title>
     <meta name="description" content="Plataforma interna del CEIA INAPEWMA Coronel para registrar reuniones, acuerdos, tareas y firmas de acta.">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#FDFBFB">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Reuniones CEIA">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
@@ -276,8 +284,6 @@ select.input { padding-right: var(--space-xs); }
 .login-card { width: 100%; max-width: 24rem; display: grid; gap: var(--space-lg); }
 .login-card h2 { font-size: var(--text-2xl); }
 .login-form { display: grid; gap: var(--space-md); }
-.login-quick { display: grid; gap: var(--space-xs); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
-.login-quick .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
 
 /* App shell */
 #app-shell.flex { display: flex; flex-direction: column; min-height: 100vh; }
@@ -526,6 +532,11 @@ select.input { padding-right: var(--space-xs); }
     .user-block, .brand-text small, .hide-narrow { display: none; }
     .form-grid-3 { grid-template-columns: minmax(0, 1fr); }
 }
+.tab-short { display: none; }
+.install-hint { display: grid; gap: var(--space-sm); }
+.install-hint ol { margin: 0; padding-left: var(--space-lg); display: grid; gap: var(--space-xs); color: var(--color-ink-2); }
+
+/* Celular: barra de pestañas inferior, como una app */
 @media (max-width: 40rem) {
     .container { padding-inline: var(--space-md); }
     .cards, .form-grid, .grid-2 { grid-template-columns: minmax(0, 1fr); }
@@ -533,6 +544,35 @@ select.input { padding-right: var(--space-xs); }
     .page-head h2 { font-size: var(--text-2xl); }
     .figure { font-size: var(--text-3xl); }
     .btn { min-height: 44px; }
+    .topbar { padding-top: env(safe-area-inset-top); }
+    .topbar-row { min-height: 56px; gap: var(--space-2xs); }
+    .brand .logo { width: 60px; }
+    .topbar-actions .btn, .sync-chip { padding: 0 var(--space-xs); }
+    .tabs {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky-nav);
+        justify-content: space-around; gap: 0; overflow: visible;
+        background: var(--color-surface); border-top: 1px solid var(--color-rule);
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tab { flex: 1 1 0; flex-direction: column; justify-content: center; gap: var(--space-2xs); min-height: 60px; padding: var(--space-2xs); font-size: var(--text-sm); }
+    .tab i { font-size: var(--text-lg); }
+    .tab::after { top: -1px; bottom: auto; left: 25%; right: 25%; }
+    .tab-long { display: none; }
+    .tab-short { display: inline; }
+    .main { padding-bottom: calc(var(--space-3xl) + env(safe-area-inset-bottom)); padding-top: var(--space-lg); }
+    .modal { align-items: flex-end; padding: 0; }
+    .dialog, .dialog-wide { max-width: none !important; max-height: 92vh; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; }
+    .dialog-foot { padding-bottom: calc(var(--space-md) + env(safe-area-inset-bottom)); }
+    .dialog-foot .btn { flex: 1; }
+    #toast-container { top: calc(var(--space-xs) + env(safe-area-inset-top)); right: var(--space-xs); width: calc(100% - 2 * var(--space-xs)); }
+    .page-head .row { width: 100%; }
+    .page-head .row .segmented { flex: 1; }
+    .page-head .row .segmented button { flex: 1; }
+    .actions-bar .btn { width: 100%; white-space: normal; text-align: center; }
+    .login-main { padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom)); }
+}
+@media (display-mode: standalone) {
+    .install-btn { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -559,8 +599,10 @@ select.input { padding-right: var(--space-xs); }
                 <h2>Ingresar al sistema</h2>
                 <form id="login-form" class="login-form">
                     <div class="field">
-                        <label for="login-username" class="label">Nombre de usuario</label>
-                        <input id="login-username" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ej.: administrador o c.rojas" class="input">
+                        <label for="login-username" class="label">Usuario</label>
+                        <select id="login-username" name="username" required autocomplete="username" class="input">
+                            <option value="" disabled selected>Seleccione su nombre</option>
+                        </select>
                     </div>
                     <div class="field">
                         <label for="login-password" class="label">Clave de acceso</label>
@@ -571,17 +613,9 @@ select.input { padding-right: var(--space-xs); }
                     </button>
                 </form>
 
-                <div class="login-quick">
-                    <span class="label">Accesos rápidos de prueba</span>
-                    <div class="grid">
-                        <button type="button" onclick="quickFillLogin('administrador', 'admin123')" class="btn">
-                            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Administrador
-                        </button>
-                        <button type="button" onclick="quickFillLogin('c.rojas', '123')" class="btn">
-                            <i class="fa-solid fa-chalkboard-user" aria-hidden="true"></i> Docente (C. Rojas)
-                        </button>
-                    </div>
-                </div>
+                <button type="button" onclick="installApp()" class="btn btn-ghost install-btn hidden">
+                    <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Instalar la app en este dispositivo
+                </button>
             </div>
         </div>
     </section>
@@ -609,7 +643,11 @@ select.input { padding-right: var(--space-xs); }
                     <span id="current-user-role" class="capitalize">Rol</span>
                 </div>
                 <div class="topbar-actions">
-                    <button type="button" onclick="openPasswordModal(false)" title="Cambiar clave de acceso" class="btn btn-ghost">
+                    <button type="button" onclick="installApp()" title="Instalar la app" aria-label="Instalar la app" class="btn btn-ghost install-btn hidden">
+                        <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>
+                        <span class="hide-narrow">Instalar</span>
+                    </button>
+                    <button type="button" onclick="openPasswordModal(false)" aria-label="Cambiar clave de acceso" title="Cambiar clave de acceso" class="btn btn-ghost">
                         <i class="fa-solid fa-key" aria-hidden="true"></i>
                         <span class="hide-narrow">Clave</span>
                     </button>
@@ -617,9 +655,9 @@ select.input { padding-right: var(--space-xs); }
                         <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
                         <span class="hide-narrow">Guardado</span>
                     </button>
-                    <button type="button" onclick="logout()" class="btn">
+                    <button type="button" onclick="logout()" class="btn" aria-label="Salir">
                         <i class="fa-solid fa-power-off" aria-hidden="true"></i>
-                        <span>Salir</span>
+                        <span class="hide-narrow">Salir</span>
                     </button>
                 </div>
             </div>
@@ -1028,6 +1066,22 @@ select.input { padding-right: var(--space-xs); }
         </div>
     </div>
 
+    <div id="install-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+        <div class="dialog">
+            <div class="dialog-head">
+                <div>
+                    <h3 id="install-modal-title">Instalar la app</h3>
+                    <p>Queda un ícono en la pantalla de inicio y se abre sin la barra del navegador.</p>
+                </div>
+                <button type="button" onclick="closeModal('install-modal')" class="btn btn-ghost btn-icon" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div id="install-modal-body" class="dialog-body install-hint"></div>
+            <div class="dialog-foot">
+                <button type="button" onclick="closeModal('install-modal')" class="btn btn-primary">Entendido</button>
+            </div>
+        </div>
+    </div>
+
     <div id="pdf-export-wrapper" class="hidden pdf-wrapper">
         <div id="pdf-document-content" class="acta-doc" style="width: 1020px; max-width: 100%; padding: 24px 28px; box-sizing: border-box;"></div>
     </div>
@@ -1140,21 +1194,53 @@ select.input { padding-right: var(--space-xs); }
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             if (!document.getElementById('custom-confirm-modal').classList.contains('hidden')) { document.getElementById('confirm-cancel-btn').click(); return; }
-            ['meeting-detail-modal', 'email-preview-modal', 'backup-modal'].forEach(id => {
+            ['meeting-detail-modal', 'email-preview-modal', 'backup-modal', 'install-modal'].forEach(id => {
                 if (!document.getElementById(id).classList.contains('hidden')) closeModal(id);
             });
             if (!forcedPasswordChange) closePasswordModal();
         });
 
-        function quickFillLogin(user, pass) {
-            document.getElementById('login-username').value = user;
-            document.getElementById('login-password').value = pass;
-            document.getElementById('login-form').dispatchEvent(new Event('submit'));
+        // Lista de usuarios del inicio de sesión: se elige el nombre y se escribe solo la clave.
+        const LAST_USER_KEY = 'inapewma_coronel_ultimo_usuario';
+
+        function populateLoginUsers() {
+            const select = document.getElementById('login-username');
+            if (!select) return;
+            const previous = localStorage.getItem(LAST_USER_KEY) || select.value || '';
+            const users = [...appState.users].sort((a, b) => {
+                if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
+                return a.name.localeCompare(b.name, 'es');
+            });
+            const label = (u) => u.isAdmin ? `${u.name} (administración)` : `${u.name} (${u.role})`;
+            select.innerHTML = '<option value="" disabled>Seleccione su nombre</option>' +
+                users.map(u => `<option value="${esc(u.username)}">${esc(label(u))}</option>`).join('');
+            select.value = users.some(u => u.username === previous) ? previous : '';
+        }
+
+        // Administrador de Inspectoría: se agrega a los datos si todavía no existe (nunca cambia su clave).
+        const INSPECTORIA_USER = {
+            id: 'u-inspectoria',
+            name: 'Inspectoría',
+            role: 'administrador',
+            isAdmin: true,
+            email: 'inspectoria@inapewma.cl',
+            username: 'inspectoria',
+            password: 'Inspectoriacoronel',
+            mustChangePassword: false
+        };
+
+        function ensureInspectoriaUser() {
+            if (appState.users.some(u => u.id === INSPECTORIA_USER.id)) return;
+            mutate(s => {
+                if (!s.users.some(u => u.id === INSPECTORIA_USER.id)) s.users.unshift(Object.assign({}, INSPECTORIA_USER));
+            });
+            populateLoginUsers();
         }
 
         function getInitialState() {
             return {
                 users: [
+                    Object.assign({}, INSPECTORIA_USER),
                     { id: 'u-admin', name: 'Administrador Institucional', role: 'administrador', isAdmin: true, email: 'direccion@inapewma.cl', username: 'administrador', password: 'admin123', mustChangePassword: false },
                     { id: 'u-dir', name: 'Patricia Morales', role: 'directora', isAdmin: false, email: 'p.morales@inapewma.cl', username: 'p.morales', password: '123', mustChangePassword: false },
                     { id: 'u-insp', name: 'Sandra Contreras', role: 'inspectora', isAdmin: false, email: 's.contreras@inapewma.cl', username: 's.contreras', password: '123', mustChangePassword: false },
@@ -1289,10 +1375,16 @@ select.input { padding-right: var(--space-xs); }
         function appsScriptReady(cfg = getSyncConfig()) { return !!(cfg.appsScriptUrl && cfg.appsScriptKey); }
         function githubReady(cfg = getSyncConfig()) { return !!(cfg.githubOwner && cfg.githubRepo && cfg.githubToken); }
 
+        function setDirty(value) {
+            syncMeta.dirty = value;
+            saveSyncMeta();
+        }
+
         function mutate(fn) {
             fn(appState);
             saveState();
             pendingMutations.push(fn);
+            if (appsScriptReady()) setDirty(true);
             scheduleRemoteSave();
         }
 
@@ -1386,6 +1478,8 @@ select.input { padding-right: var(--space-xs); }
                     syncMeta.savedAt = res.updatedAt || new Date().toISOString();
                     saveSyncMeta();
                     pendingMutations.splice(0, batchSize);
+                    if (pendingMutations.length === 0) syncMeta.dirty = false;
+                    saveSyncMeta();
                     setSyncStatus('ok');
                     if (manual) showToast('Datos guardados en la hoja de Google.', 'success');
                     return true;
@@ -1423,6 +1517,16 @@ select.input { padding-right: var(--space-xs); }
                     await queueAppsScriptPush({ force: true });
                     return;
                 }
+                if (syncMeta.dirty && pendingMutations.length === 0) {
+                    // Cambios hechos sin conexión en una sesión anterior.
+                    if (res.rev === syncMeta.rev) {
+                        pulling = false;
+                        await queueAppsScriptPush({ force: true });
+                        return;
+                    }
+                    setDirty(false);
+                    showToast('Había cambios de este equipo sin enviar y otra persona actualizó la hoja después. Se cargó la versión de la hoja; revise sus últimos cambios.', 'warning');
+                }
                 if (res.rev !== syncMeta.rev && pendingMutations.length === 0) {
                     appState = res.state;
                     syncMeta.rev = res.rev;
@@ -1442,6 +1546,7 @@ select.input { padding-right: var(--space-xs); }
         }
 
         function refreshAfterRemoteChange() {
+            populateLoginUsers();
             if (!currentUser) return;
             const fresh = appState.users.find(u => u.id === currentUser.id);
             if (!fresh) {
@@ -1910,6 +2015,7 @@ select.input { padding-right: var(--space-xs); }
             }
 
             currentUser = foundUser;
+            localStorage.setItem(LAST_USER_KEY, foundUser.username);
             showToast(`Bienvenido/a, ${currentUser.name}`, 'success');
             enterAppShell();
 
@@ -1939,6 +2045,7 @@ select.input { padding-right: var(--space-xs); }
             document.getElementById('app-shell').classList.remove('flex');
             document.getElementById('login-view').classList.remove('hidden');
             document.getElementById('login-form').reset();
+            populateLoginUsers();
             showToast('Sesión cerrada correctamente.', 'info');
         }
 
@@ -2073,20 +2180,21 @@ select.input { padding-right: var(--space-xs); }
             const nav = document.getElementById('main-nav-tabs');
             const tabs = currentUser.isAdmin
                 ? [
-                    { id: 'admin-tab-nomina', label: 'Nómina de equipo', icon: 'fa-users' },
-                    { id: 'admin-tab-monitoreo', label: 'Monitoreo última reunión', icon: 'fa-chart-line' },
-                    { id: 'admin-tab-actas', label: 'Aceptación de actas', icon: 'fa-file-signature' },
-                    { id: 'admin-tab-crear', label: 'Crear nueva reunión', icon: 'fa-calendar-plus' }
+                    { id: 'admin-tab-nomina', label: 'Nómina de equipo', short: 'Nómina', icon: 'fa-users' },
+                    { id: 'admin-tab-monitoreo', label: 'Monitoreo última reunión', short: 'Monitoreo', icon: 'fa-chart-line' },
+                    { id: 'admin-tab-actas', label: 'Aceptación de actas', short: 'Actas', icon: 'fa-file-signature' },
+                    { id: 'admin-tab-crear', label: 'Crear nueva reunión', short: 'Nueva', icon: 'fa-calendar-plus' }
                 ]
                 : [
-                    { id: 'user-tab-ultima', label: 'Última reunión y mis tareas', icon: 'fa-list-check' },
-                    { id: 'user-tab-historial', label: 'Historial de reuniones', icon: 'fa-folder-open' }
+                    { id: 'user-tab-ultima', label: 'Última reunión y mis tareas', short: 'Mis tareas', icon: 'fa-list-check' },
+                    { id: 'user-tab-historial', label: 'Historial de reuniones', short: 'Historial', icon: 'fa-folder-open' }
                 ];
 
             nav.innerHTML = tabs.map(t => `
                 <button type="button" role="tab" aria-selected="false" aria-controls="${t.id}" data-tab="${t.id}" onclick="switchTab('${t.id}')" class="nav-tab-btn tab">
                     <i class="fa-solid ${t.icon}" aria-hidden="true"></i>
-                    <span>${t.label}</span>
+                    <span class="tab-long">${t.label}</span>
+                    <span class="tab-short">${t.short}</span>
                 </button>
             `).join('');
         }
@@ -2961,14 +3069,73 @@ select.input { padding-right: var(--space-xs); }
         }
 
         // =====================================================================
+        // APP INSTALABLE (PWA)
+        // =====================================================================
+        let deferredInstallPrompt = null;
+        const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        function showInstallButtons(show) {
+            document.querySelectorAll('.install-btn').forEach(b => b.classList.toggle('hidden', !show || isStandalone()));
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            showInstallButtons(true);
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            showInstallButtons(false);
+            showToast('App instalada. Ábrala desde el ícono «Reuniones CEIA».', 'success');
+        });
+
+        async function installApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                if (choice.outcome !== 'accepted') showInstallButtons(true);
+                return;
+            }
+            const body = document.getElementById('install-modal-body');
+            if (location.protocol === 'file:') {
+                body.innerHTML = `<p>La instalación necesita que la página esté publicada en una dirección <strong>https://</strong> (por ejemplo GitHub Pages). Abierta como archivo desde el computador no se puede instalar.</p>`;
+            } else if (isIOS()) {
+                body.innerHTML = `<ol>
+                    <li>Abra esta página en <strong>Safari</strong>.</li>
+                    <li>Toque el botón <strong>Compartir</strong> <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i>.</li>
+                    <li>Elija <strong>Agregar a pantalla de inicio</strong> y luego <strong>Agregar</strong>.</li>
+                </ol>`;
+            } else {
+                body.innerHTML = `<ol>
+                    <li>Abra el menú del navegador <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>.</li>
+                    <li>Elija <strong>Instalar aplicación</strong> o <strong>Agregar a la pantalla principal</strong>.</li>
+                </ol>`;
+            }
+            openModal('install-modal');
+        }
+
+        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').catch(err => console.warn('No se pudo registrar el service worker:', err));
+            });
+        }
+
+        // En iPhone y iPad no existe el aviso automático: se muestra el botón con instrucciones.
+        if (isIOS() && !isStandalone()) showInstallButtons(true);
+
+        // =====================================================================
         // INICIALIZACIÓN
         // =====================================================================
         window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('login-logo-container').innerHTML = getInapewmaLogoSVG('', true);
             document.getElementById('header-logo-container').innerHTML = getInapewmaLogoSVG('', false);
             setSyncStatus(appsScriptReady() ? 'ok' : 'off');
+            populateLoginUsers();
             // Trae la versión compartida antes de iniciar sesión, para que la nómina esté al día.
-            pullFromAppsScript({ silent: true });
+            Promise.resolve(pullFromAppsScript({ silent: true })).finally(ensureInspectoriaUser);
         });
 
         setInterval(() => {

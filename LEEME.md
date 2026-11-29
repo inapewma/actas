@@ -51,9 +51,33 @@ Si cambia el código del script, use **Implementar › Gestionar implementacione
 
 El token queda guardado solo en ese navegador; nunca lo escriba dentro de `index.html`.
 
-## 3. Publicar la página (opcional)
+## 3. Publicar la página e instalarla como app
 
-Puede subir `index.html` a un repositorio y activar **Settings › Pages** para tener una dirección web. Si lo hace con la URL y la clave de Apps Script escritas en el archivo, cualquier persona que abra la página puede leer y modificar los datos; use un repositorio privado con Pages para miembros de la organización, o comparta el enlace solo con el equipo.
+Para instalarla en celulares y computadores, la página debe estar publicada en una dirección **https://**. Abierta como archivo (`file://`) funciona, pero no se puede instalar.
+
+Suba **toda la carpeta** (no solo `index.html`):
+
+```
+index.html
+manifest.webmanifest
+sw.js
+icons/
+```
+
+Con GitHub Pages: suba esos archivos a un repositorio y active **Settings › Pages › Deploy from a branch › main / (root)**. La dirección queda como `https://<usuario>.github.io/<repositorio>/`.
+
+**Cuidado:** `index.html` lleva escritas la URL y la clave de Apps Script. En un repositorio público cualquiera podría leerlas y modificar los datos. GitHub Pages en un repositorio privado requiere un plan pagado (GitHub Pro o una organización con Team). Otra opción es un hosting estático con dirección no listada (Netlify, Cloudflare Pages), compartiendo el enlace solo con el equipo.
+
+### Instalar
+
+- **Android (Chrome) y computador (Chrome o Edge):** al abrir la página aparece el botón **Instalar** (en el inicio de sesión y en la barra superior). También sirve el menú ⋮ › **Instalar aplicación**.
+- **iPhone y iPad:** abrir en **Safari**, tocar **Compartir** › **Agregar a pantalla de inicio**. El botón **Instalar** de la página muestra estos pasos.
+
+Queda el ícono **«Reuniones CEIA»** con el logo institucional. La app abre sin barra del navegador y, sin conexión, muestra la última versión guardada (los cambios se envían a la hoja cuando vuelve la conexión).
+
+### Al publicar una versión nueva
+
+Cambie `VERSION` al comienzo de `sw.js` (por ejemplo `reuniones-v2`) para que los equipos con la app instalada reciban la página nueva.
 
 ## Advertencia sobre seguridad
 
