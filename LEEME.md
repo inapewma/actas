@@ -40,6 +40,24 @@ Desde ese momento cada equipo carga la versión de la Hoja al abrir la página, 
 
 Si cambia el código del script, use **Implementar › Gestionar implementaciones › Editar › Nueva versión** para que la misma URL tome los cambios.
 
+### Correos institucionales y recuperación de clave
+
+El script envía, desde la cuenta de Google que lo implementó, tres correos con el logo de la institución:
+
+- **Bienvenida**, al agregar un integrante: su nombre en la lista de ingreso y la clave provisoria.
+- **Acta oficial**, al finalizar una reunión: tabla de acuerdos, tareas, responsables y plazos, con el **PDF del acta adjunto**.
+- **Clave provisoria**, cuando alguien pulsa «¿Olvidó su clave?» en el ingreso. El script genera la clave, la guarda y obliga a cambiarla al entrar.
+
+Por seguridad, el script solo envía a correos que estén en la nómina guardada. Revise que cada integrante (incluidos los administradores) tenga su correo real: se edita directamente en la tabla de **Nómina de equipo**.
+
+Para activar los correos después de actualizar `Code.gs`:
+
+1. Pegue el nuevo `Code.gs` y guarde.
+2. Ejecute la función **probarCorreo** y autorice el permiso de enviar correos. Le llegará un correo de prueba.
+3. **Implementar › Gestionar implementaciones › ✏️ Editar › Versión: Nueva versión › Implementar.** La URL `/exec` no cambia.
+
+Una cuenta Gmail gratuita puede enviar hasta 100 destinatarios por día; una cuenta de Google Workspace, 1.500.
+
 ## 2. Conectar GitHub
 
 1. Cree un repositorio **privado** (por ejemplo `reuniones-datos`). El archivo de datos incluye las claves de la nómina, así que no lo guarde en un repositorio público.

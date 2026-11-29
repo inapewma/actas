@@ -41,6 +41,7 @@
     --color-accent-hover: oklch(48% 0.19 27);
     --color-accent-ink: oklch(99% 0.004 27);
     --color-accent-soft: oklch(95.5% 0.028 27);
+    --color-accent-ink-2: oklch(93% 0.035 27);
     --color-focus: oklch(56% 0.2 27);
     --color-ok: oklch(56% 0.13 152);
     --color-ok-soft: oklch(95.5% 0.035 152);
@@ -125,7 +126,18 @@
     --pdf-danger-line: #f0a8a8;
     --pdf-neutral-bg: #f1edec;
     --pdf-font: 'Public Sans', Arial, sans-serif;
+    /* Todo lo que hereda el acta debe resolverse en hex, incluso el color base y los bordes. */
+    color: var(--pdf-ink);
+    border-color: var(--pdf-rule);
+    outline-color: var(--pdf-ink);
+    text-decoration-color: var(--pdf-ink);
+    caret-color: var(--pdf-ink);
+    font-family: var(--pdf-font);
 }
+.acta-doc * { outline-color: var(--pdf-ink); text-decoration-color: currentColor; }
+/* html2canvas también lee el fondo de html y body: mientras se genera el PDF se usa su equivalente en hex. */
+:root { --color-paper-hex: #F9F6F5; --color-ink-hex: #221a19; }
+html.is-exporting-pdf, html.is-exporting-pdf body { background-color: var(--color-paper-hex) !important; color: var(--color-ink-hex) !important; }
 
 /* ------------------------------------------------------------------
    Base
@@ -272,18 +284,42 @@ select.input { padding-right: var(--space-xs); }
 /* Login */
 .login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
 .login-brand {
-    display: flex; flex-direction: column; justify-content: center; gap: var(--space-lg);
-    padding: var(--space-2xl) clamp(var(--space-lg), 6vw, var(--space-3xl));
-    background: var(--color-paper-2); border-right: 1px solid var(--color-rule);
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: var(--space-xl);
+    padding: var(--space-2xl) clamp(var(--space-lg), 6vw, var(--space-3xl)) calc(var(--space-2xl) + 12px);
+    background: var(--color-accent); color: var(--color-accent-ink);
 }
-.login-brand .logo { width: min(260px, 70%); margin: 0; }
-.login-brand h1 { font-size: clamp(2.2rem, 3.4vw, 3.2rem); max-width: 16ch; letter-spacing: -0.02em; }
-.login-brand p { color: var(--color-ink-2); font-size: var(--text-lg); max-width: 34ch; }
-.login-brand .place { font-size: var(--text-sm); font-weight: 600; color: var(--color-danger-ink); }
+.logo-plate { align-self: flex-start; padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-lg); background: var(--color-surface); }
+.login-brand .logo { width: min(220px, 52vw); margin: 0; }
+.login-brand-text { display: grid; gap: var(--space-sm); }
+.login-brand h1 { font-size: clamp(2.3rem, 3.6vw, 3.4rem); max-width: 15ch; letter-spacing: -0.02em; color: var(--color-accent-ink); }
+.login-brand p { color: var(--color-accent-ink-2); font-size: var(--text-lg); max-width: 34ch; }
+.login-brand .place { font-size: var(--text-md); font-weight: 600; color: var(--color-accent-ink-2); }
+.book-stripe { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 12px; }
+.book-stripe span:nth-child(1) { background: var(--brand-red); filter: brightness(0.82); }
+.book-stripe span:nth-child(2) { background: var(--brand-yellow); }
+.book-stripe span:nth-child(3) { background: var(--brand-blue); }
+.book-stripe span:nth-child(4) { background: var(--brand-green); }
 .login-main { display: flex; align-items: center; justify-content: center; padding: var(--space-2xl) var(--space-lg); }
-.login-card { width: 100%; max-width: 24rem; display: grid; gap: var(--space-lg); }
-.login-card h2 { font-size: var(--text-2xl); }
-.login-form { display: grid; gap: var(--space-md); }
+.login-card { width: 100%; max-width: 25rem; display: grid; gap: var(--space-xl); }
+.greeting { display: flex; align-items: center; gap: var(--space-md); }
+.greeting h2 { font-size: var(--text-3xl); }
+.greeting p { margin-top: var(--space-2xs); }
+.avatar {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--color-accent-soft); color: var(--color-danger-ink);
+    font: 600 var(--text-lg)/1 var(--font-ui); font-variant-numeric: tabular-nums;
+}
+.login-form { display: grid; gap: var(--space-lg); }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.input-lg { min-height: 46px; font-size: var(--text-md); }
+.input-wrap { position: relative; }
+.input-wrap .input { padding-right: 48px; }
+.input-wrap .reveal { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); min-height: 36px; width: 40px; color: var(--color-ink-3); }
+.input-wrap .reveal:active { transform: translateY(-50%); }
+.input-wrap .reveal[aria-pressed="true"] { color: var(--color-danger-ink); }
+.login-foot { font-size: var(--text-sm); color: var(--color-ink-3); text-align: center; }
 
 /* App shell */
 #app-shell.flex { display: flex; flex-direction: column; min-height: 100vh; }
@@ -513,7 +549,7 @@ select.input { padding-right: var(--space-xs); }
 
 /* Contenedor del PDF */
 .pdf-wrapper { position: fixed; inset: 0; z-index: var(--z-modal); overflow: auto; padding: var(--space-lg); background: var(--color-overlay); }
-.pdf-wrapper .acta-doc { margin-inline: auto; background: var(--pdf-paper); }
+.pdf-wrapper .acta-doc { background: var(--pdf-paper); }
 
 /* Logo */
 .logo { display: block; height: auto; margin-inline: auto; user-select: none; }
@@ -526,8 +562,12 @@ select.input { padding-right: var(--space-xs); }
 }
 @media (max-width: 60rem) {
     .login { grid-template-columns: minmax(0, 1fr); }
-    .login-brand { border-right: 0; border-bottom: 1px solid var(--color-rule); padding: var(--space-xl) var(--space-lg); gap: var(--space-md); }
-    .login-brand .logo { width: 170px; }
+    .login-brand { padding: calc(var(--space-lg) + env(safe-area-inset-top)) var(--space-lg) calc(var(--space-lg) + 12px); gap: var(--space-md); }
+    .logo-plate { padding: var(--space-sm) var(--space-md); }
+    .login-brand .logo { width: 130px; }
+    .login-brand h1 { font-size: var(--text-3xl); }
+    .login-brand p { font-size: var(--text-md); }
+    .greeting h2 { font-size: var(--text-2xl); }
     .login-main { padding: var(--space-xl) var(--space-lg); }
     .user-block, .brand-text small, .hide-narrow { display: none; }
     .form-grid-3 { grid-template-columns: minmax(0, 1fr); }
@@ -588,25 +628,42 @@ select.input { padding-right: var(--space-xs); }
          ===================================================================== -->
     <section id="login-view" class="login" aria-label="Inicio de sesión">
         <div class="login-brand">
-            <div id="login-logo-container"></div>
-            <span class="place">CEIA INAPEWMA, Coronel</span>
-            <h1>Gestión de resultados y acuerdos</h1>
-            <p>Plataforma interna de seguimiento de compromisos y actas.</p>
+            <div class="logo-plate"><div id="login-logo-container"></div></div>
+            <div class="login-brand-text">
+                <span class="place">CEIA INAPEWMA, Coronel</span>
+                <h1>Gestión de resultados y acuerdos</h1>
+                <p>Plataforma interna de seguimiento de compromisos y actas.</p>
+            </div>
+            <div class="book-stripe" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         </div>
 
         <div class="login-main">
             <div class="login-card">
-                <h2>Ingresar al sistema</h2>
+                <div class="greeting">
+                    <span id="login-avatar" class="avatar" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+                    <div>
+                        <h2 id="login-greeting">Bienvenido/a</h2>
+                        <p id="login-greeting-sub" class="muted">Elija su nombre y escriba su clave.</p>
+                    </div>
+                </div>
                 <form id="login-form" class="login-form">
                     <div class="field">
                         <label for="login-username" class="label">Usuario</label>
-                        <select id="login-username" name="username" required autocomplete="username" class="input">
+                        <select id="login-username" name="username" required autocomplete="username" class="input input-lg" onchange="updateLoginGreeting()">
                             <option value="" disabled selected>Seleccione su nombre</option>
                         </select>
                     </div>
                     <div class="field">
-                        <label for="login-password" class="label">Clave de acceso</label>
-                        <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Ingrese su contraseña" class="input">
+                        <div class="label-row">
+                            <label for="login-password" class="label">Clave de acceso</label>
+                            <button type="button" class="link-btn" onclick="openForgotPassword()">¿Olvidó su clave?</button>
+                        </div>
+                        <div class="input-wrap">
+                            <input id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="Ingrese su clave" class="input input-lg">
+                            <button type="button" class="btn btn-ghost btn-icon reveal" onclick="togglePasswordVisibility(this)" aria-label="Mostrar clave" aria-pressed="false" aria-controls="login-password">
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary btn-lg btn-block">
                         <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Ingresar al sistema
@@ -616,6 +673,7 @@ select.input { padding-right: var(--space-xs); }
                 <button type="button" onclick="installApp()" class="btn btn-ghost install-btn hidden">
                     <i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Instalar la app en este dispositivo
                 </button>
+                <p class="login-foot">Corporación Educacional INAPEWMA</p>
             </div>
         </div>
     </section>
@@ -898,11 +956,21 @@ select.input { padding-right: var(--space-xs); }
                 <div class="dialog-body">
                     <div class="field">
                         <label for="new-pass-1" class="label">Nueva contraseña</label>
-                        <input id="new-pass-1" name="new-password" type="password" required minlength="3" autocomplete="new-password" class="input">
+                        <div class="input-wrap">
+                            <input id="new-pass-1" name="new-password" type="password" required minlength="3" autocomplete="new-password" class="input">
+                            <button type="button" class="btn btn-ghost btn-icon reveal" onclick="togglePasswordVisibility(this)" aria-label="Mostrar clave" aria-pressed="false" aria-controls="new-pass-1">
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                     <div class="field">
                         <label for="new-pass-2" class="label">Confirmar contraseña</label>
-                        <input id="new-pass-2" name="confirm-password" type="password" required minlength="3" autocomplete="new-password" class="input">
+                        <div class="input-wrap">
+                            <input id="new-pass-2" name="confirm-password" type="password" required minlength="3" autocomplete="new-password" class="input">
+                            <button type="button" class="btn btn-ghost btn-icon reveal" onclick="togglePasswordVisibility(this)" aria-label="Mostrar clave" aria-pressed="false" aria-controls="new-pass-2">
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="dialog-foot">
@@ -946,6 +1014,7 @@ select.input { padding-right: var(--space-xs); }
                     <div>Asunto: <span id="email-subject" class="cell-strong"></span></div>
                 </div>
                 <div id="email-body" class="email-body"></div>
+                <p id="email-status" class="status-line" aria-live="polite"></p>
             </div>
             <div class="dialog-foot">
                 <button type="button" onclick="closeEmailModal()" class="btn btn-primary">Entendido</button>
@@ -1062,6 +1131,25 @@ select.input { padding-right: var(--space-xs); }
             <div class="dialog-foot">
                 <button type="button" class="btn" onclick="closeBackupModal()">Cerrar</button>
                 <button type="button" class="btn btn-primary" onclick="saveSyncSettingsFromForm(true)">Guardar configuración</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="forgot-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="forgot-modal-title">
+        <div class="dialog">
+            <div class="dialog-head">
+                <div>
+                    <h3 id="forgot-modal-title">Recuperar clave</h3>
+                    <p>Le enviaremos una clave provisoria a su correo. Al ingresar con ella deberá crear una nueva.</p>
+                </div>
+                <button type="button" onclick="closeModal('forgot-modal')" class="btn btn-ghost btn-icon" aria-label="Cerrar"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
+            <div id="forgot-modal-body" class="dialog-body"></div>
+            <div class="dialog-foot">
+                <button type="button" onclick="closeModal('forgot-modal')" class="btn">Cerrar</button>
+                <button id="forgot-send-btn" type="button" onclick="sendPasswordReset(this)" class="btn btn-primary">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i> Enviar clave provisoria
+                </button>
             </div>
         </div>
     </div>
@@ -1194,7 +1282,7 @@ select.input { padding-right: var(--space-xs); }
         document.addEventListener('keydown', (e) => {
             if (e.key !== 'Escape') return;
             if (!document.getElementById('custom-confirm-modal').classList.contains('hidden')) { document.getElementById('confirm-cancel-btn').click(); return; }
-            ['meeting-detail-modal', 'email-preview-modal', 'backup-modal', 'install-modal'].forEach(id => {
+            ['meeting-detail-modal', 'email-preview-modal', 'backup-modal', 'install-modal', 'forgot-modal'].forEach(id => {
                 if (!document.getElementById(id).classList.contains('hidden')) closeModal(id);
             });
             if (!forcedPasswordChange) closePasswordModal();
@@ -1211,10 +1299,105 @@ select.input { padding-right: var(--space-xs); }
                 if (a.isAdmin !== b.isAdmin) return a.isAdmin ? -1 : 1;
                 return a.name.localeCompare(b.name, 'es');
             });
-            const label = (u) => u.isAdmin ? `${u.name} (administración)` : `${u.name} (${u.role})`;
             select.innerHTML = '<option value="" disabled>Seleccione su nombre</option>' +
-                users.map(u => `<option value="${esc(u.username)}">${esc(label(u))}</option>`).join('');
+                users.map(u => `<option value="${esc(u.username)}">${esc(u.name)}</option>`).join('');
             select.value = users.some(u => u.username === previous) ? previous : '';
+            updateLoginGreeting();
+        }
+
+        function getInitials(name) {
+            const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+            return ((parts[0] || '')[0] || '').concat((parts[1] || '')[0] || '').toUpperCase();
+        }
+
+        function getSelectedLoginUser() {
+            const value = document.getElementById('login-username').value;
+            return value ? appState.users.find(u => u.username === value) : null;
+        }
+
+        function updateLoginGreeting() {
+            const user = getSelectedLoginUser();
+            const avatar = document.getElementById('login-avatar');
+            const title = document.getElementById('login-greeting');
+            const sub = document.getElementById('login-greeting-sub');
+            if (!avatar) return;
+            if (user) {
+                avatar.textContent = getInitials(user.name);
+                title.textContent = `Hola, ${user.name.split(' ')[0]}`;
+                sub.textContent = 'Escriba su clave para ingresar.';
+            } else {
+                avatar.innerHTML = '<i class="fa-solid fa-user"></i>';
+                title.textContent = 'Bienvenido/a';
+                sub.textContent = 'Elija su nombre y escriba su clave.';
+            }
+        }
+
+        function togglePasswordVisibility(btn) {
+            const input = document.getElementById(btn.getAttribute('aria-controls'));
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Ocultar clave' : 'Mostrar clave');
+            btn.querySelector('i').className = `fa-solid ${show ? 'fa-eye-slash' : 'fa-eye'}`;
+            input.focus();
+        }
+
+        function resetPasswordVisibility() {
+            document.querySelectorAll('.reveal[aria-pressed="true"]').forEach(btn => togglePasswordVisibility(btn));
+        }
+
+        function maskEmail(email) {
+            const [name, domain] = String(email || '').split('@');
+            if (!domain) return email || '';
+            return `${name.slice(0, 2)}•••@${domain}`;
+        }
+
+        function openForgotPassword() {
+            const user = getSelectedLoginUser();
+            const body = document.getElementById('forgot-modal-body');
+            const sendBtn = document.getElementById('forgot-send-btn');
+            sendBtn.classList.remove('hidden');
+            sendBtn.disabled = false;
+            if (!user) {
+                body.innerHTML = '<p>Primero elija su nombre en la lista de usuarios y vuelva a pulsar «¿Olvidó su clave?».</p>';
+                sendBtn.classList.add('hidden');
+            } else if (!appsScriptReady()) {
+                body.innerHTML = '<p>La recuperación por correo necesita la conexión con la hoja de Google. Pida a la administración que le asigne una clave nueva.</p>';
+                sendBtn.classList.add('hidden');
+            } else if (!user.email) {
+                body.innerHTML = `<p><strong>${esc(user.name)}</strong> no tiene correo registrado. Pida a la administración que lo agregue en la nómina.</p>`;
+                sendBtn.classList.add('hidden');
+            } else {
+                body.innerHTML = `<p>Enviaremos una clave provisoria al correo registrado de <strong>${esc(user.name)}</strong>:</p>
+                    <p class="cred"><strong>${esc(maskEmail(user.email))}</strong></p>
+                    <p id="forgot-status" class="status-line" aria-live="polite"></p>`;
+            }
+            openModal('forgot-modal');
+        }
+
+        async function sendPasswordReset(btn) {
+            const user = getSelectedLoginUser();
+            if (!user) return;
+            await withBusy(btn, async () => {
+                setStatusLine('forgot-status', '', 'Enviando…');
+                try {
+                    let logo = null;
+                    try { logo = await getLogoPngBase64(); } catch (e) { logo = null; }
+                    if (pendingMutations.length > 0) await queueAppsScriptPush({});
+                    const res = await appsScriptCall({ action: 'resetPassword', username: user.username, appUrl: getAppUrl(), logo });
+                    if (!res || !res.ok) {
+                        const msg = res && /desconocida/i.test(res.error || '') ? 'El script de Google aún no tiene la recuperación de clave. Avise a la administración.' : ((res && res.error) || 'No fue posible enviar la clave.');
+                        throw new Error(msg);
+                    }
+                    await pullFromAppsScript({ silent: true });
+                    setStatusLine('forgot-status', 'ok', `Listo. Revise su correo ${res.maskedEmail || ''} e ingrese con la clave provisoria; luego se le pedirá crear una nueva.`);
+                    btn.classList.add('hidden');
+                    document.getElementById('login-password').value = '';
+                } catch (err) {
+                    setStatusLine('forgot-status', 'error', err.message);
+                }
+            });
         }
 
         // Administrador de Inspectoría: se agrega a los datos si todavía no existe (nunca cambia su clave).
@@ -1556,7 +1739,7 @@ select.input { padding-right: var(--space-xs); }
             }
             currentUser = fresh;
             document.getElementById('current-user-name').textContent = currentUser.name;
-            document.getElementById('current-user-role').textContent = currentUser.isAdmin ? 'Administrador' : currentUser.role;
+            document.getElementById('current-user-role').textContent = currentUser.isAdmin ? '' : currentUser.role;
             if (currentTabId && currentTabId !== 'admin-tab-crear') renderTab(currentTabId);
         }
 
@@ -2029,7 +2212,7 @@ select.input { padding-right: var(--space-xs); }
             shell.classList.add('flex');
 
             document.getElementById('current-user-name').textContent = currentUser.name;
-            document.getElementById('current-user-role').textContent = currentUser.isAdmin ? 'Administrador' : currentUser.role;
+            document.getElementById('current-user-role').textContent = currentUser.isAdmin ? '' : currentUser.role;
             document.getElementById('header-backup-btn').classList.toggle('hidden', !currentUser.isAdmin);
 
             buildNavigationTabs();
@@ -2045,6 +2228,7 @@ select.input { padding-right: var(--space-xs); }
             document.getElementById('app-shell').classList.remove('flex');
             document.getElementById('login-view').classList.remove('hidden');
             document.getElementById('login-form').reset();
+            resetPasswordVisibility();
             populateLoginUsers();
             showToast('Sesión cerrada correctamente.', 'info');
         }
@@ -2248,28 +2432,39 @@ select.input { padding-right: var(--space-xs); }
 
             showEmailModal(
                 email,
-                'Bienvenido/a al Sistema de Gestión de Resultados - CEIA INAPEWMA Coronel',
-                `<p>Estimado/a <strong>${esc(name)}</strong>,</p>
+                'Bienvenida al Sistema de Gestión de Resultados · CEIA INAPEWMA Coronel',
+                `<p>Estimado/a <strong>${esc(name)}</strong>:</p>
                  <p>Se ha creado su cuenta institucional con el rol de <strong class="capitalize">${esc(role)}</strong>.</p>
                  <div class="cred">
-                    <div><strong>Usuario:</strong> ${esc(username)}</div>
-                    <div><strong>Clave temporal:</strong> ${esc(tempPass)}</div>
+                    <div><strong>Usuario:</strong> ${esc(name)} (en la lista de ingreso)</div>
+                    <div><strong>Clave provisoria:</strong> ${esc(tempPass)}</div>
                  </div>
-                 <p>Al iniciar sesión por primera vez, el sistema le solicitará actualizar su contraseña personal.</p>`
+                 <p>Al iniciar sesión por primera vez, el sistema le solicitará crear una clave personal.</p>`
             );
+            sendInstitutionalEmail('welcome', [email], { name, role, tempPass });
         });
 
         function renderTeamTable() {
             const tbody = document.getElementById('team-table-body');
             const teamMembers = appState.users.filter(u => !u.isAdmin);
+            const admins = appState.users.filter(u => u.isAdmin);
             document.getElementById('team-count-badge').textContent = `${teamMembers.length} integrantes`;
 
-            if (teamMembers.length === 0) {
-                tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Aún no hay integrantes. Agregue el primero con el formulario de arriba.</td></tr>';
-                return;
-            }
+            const emailCell = (member) => `
+                <td data-label="Correo electrónico">
+                    <input type="email" inputmode="email" autocomplete="off" value="${esc(member.email)}" onchange="updateMemberEmail('${member.id}', this)" class="input input-sm" style="width:100%; min-width:13rem" aria-label="Correo de ${esc(member.name)}">
+                </td>`;
 
-            tbody.innerHTML = teamMembers.map(member => `
+            const adminRows = admins.map(member => `
+                <tr>
+                    <td data-label="Integrante"><span class="cell-strong">${esc(member.name)}</span></td>
+                    <td data-label="Rol institucional" class="muted">Administración</td>
+                    ${emailCell(member)}
+                    <td data-label="Credenciales"><code class="user-code">${esc(member.username)}</code></td>
+                    <td class="right"></td>
+                </tr>`).join('');
+
+            const memberRows = teamMembers.map(member => `
                 <tr>
                     <td data-label="Integrante"><span class="cell-strong">${esc(member.name)}</span></td>
                     <td data-label="Rol institucional">
@@ -2277,10 +2472,10 @@ select.input { padding-right: var(--space-xs); }
                             ${ROLE_OPTIONS.map(r => `<option value="${r}" ${member.role === r ? 'selected' : ''}>${r}</option>`).join('')}
                         </select>
                     </td>
-                    <td data-label="Correo electrónico" class="muted">${esc(member.email)}</td>
+                    ${emailCell(member)}
                     <td data-label="Credenciales">
                         <code class="user-code">${esc(member.username)}</code>
-                        ${member.mustChangePassword ? '<span class="cell-sub warn-text">Clave temporal</span>' : ''}
+                        ${member.mustChangePassword ? '<span class="cell-sub warn-text">Clave provisoria</span>' : ''}
                     </td>
                     <td class="right">
                         <button type="button" onclick="deleteMember('${member.id}')" title="Eliminar integrante" aria-label="Eliminar a ${esc(member.name)}" class="btn btn-ghost btn-icon">
@@ -2289,6 +2484,27 @@ select.input { padding-right: var(--space-xs); }
                     </td>
                 </tr>
             `).join('');
+
+            tbody.innerHTML = adminRows + (memberRows || '<tr class="empty-row"><td colspan="5">Aún no hay integrantes. Agregue el primero con el formulario de arriba.</td></tr>');
+        }
+
+        function updateMemberEmail(userId, input) {
+            const email = input.value.trim();
+            const member = appState.users.find(u => u.id === userId);
+            if (!member) return;
+            if (!email || !input.checkValidity()) {
+                showToast('Ingrese un correo válido.', 'warning');
+                input.value = member.email || '';
+                input.focus();
+                return;
+            }
+            if (appState.users.some(u => u.id !== userId && (u.email || '').toLowerCase() === email.toLowerCase())) {
+                showToast('Ese correo ya pertenece a otro integrante.', 'warning');
+                input.value = member.email || '';
+                return;
+            }
+            mutate(s => { const m = s.users.find(u => u.id === userId); if (m) m.email = email; });
+            showToast(`Correo de ${member.name} actualizado.`, 'success');
         }
 
         function updateMemberRole(userId, newRole) {
@@ -2683,16 +2899,28 @@ select.input { padding-right: var(--space-xs); }
             document.getElementById('new-meeting-title').value = '';
             builderAgreements = [];
 
-            const recipientEmails = attendeeIds.map(id => getUserById(id).email).filter(Boolean).join(', ');
+            const recipients = attendeeIds.map(id => getUserById(id).email).filter(Boolean);
             showEmailModal(
-                recipientEmails,
-                `Acta Oficial y Compromisos: ${title} (${formatDateCL(date)})`,
+                recipients.join(', '),
+                `Acta oficial y compromisos: ${title} (${formatDateCL(date)})`,
                 `<p>Se ha cerrado la sesión <strong>${esc(type)}: «${esc(title)}»</strong>.</p>
                  <p>Se adjunta el <strong>acta oficial en formato PDF</strong> con los acuerdos y plazos asignados. Cada asistente debe ingresar a su sesión en la plataforma para revisar sus tareas y otorgar su <strong>visto bueno al acta</strong>.</p>`
             );
 
-            exportMeetingToPDF(newMeeting.id);
+            const rows = [];
+            newMeeting.agreements.forEach((ag, i) => ag.tasks.forEach((t, j) => rows.push({
+                n: `${i + 1}.${j + 1}`,
+                agreement: ag.text,
+                task: t.description,
+                responsible: getUserById(t.responsibleId).name,
+                deadline: formatDateCL(t.deadline)
+            })));
+
             switchTab('admin-tab-monitoreo');
+            exportMeetingToPDF(newMeeting.id).then(async (pdfBlob) => {
+                const pdf = pdfBlob ? await blobToBase64(pdfBlob) : null;
+                sendInstitutionalEmail('acta', recipients, { type, title, dateLabel: formatDateCL(date), rows }, { pdf, pdfName: `Acta_CEIA_INAPEWMA_${date}.pdf` });
+            });
         }
 
         // =====================================================================
@@ -2913,6 +3141,7 @@ select.input { padding-right: var(--space-xs); }
             document.getElementById('email-to').textContent = to;
             document.getElementById('email-subject').textContent = subject;
             document.getElementById('email-body').innerHTML = htmlBody;
+            setEmailStatus('', '');
             openModal('email-preview-modal');
         }
 
@@ -2920,9 +3149,11 @@ select.input { padding-right: var(--space-xs); }
             closeModal('email-preview-modal');
         }
 
-        function exportMeetingToPDF(meetingId) {
+        async function exportMeetingToPDF(meetingId) {
             const m = appState.meetings.find(x => x.id === meetingId);
-            if (!m) return;
+            if (!m) return null;
+            let logoData = null;
+            try { logoData = await getLogoPngBase64(); } catch (e) { logoData = null; }
 
             const metrics = getMeetingComplianceMetrics(m);
             const wrapper = document.getElementById('pdf-export-wrapper');
@@ -2933,7 +3164,7 @@ select.input { padding-right: var(--space-xs); }
             docContainer.style.width = `${pageWidthPx}px`;
             docContainer.style.maxWidth = 'none';
             docContainer.style.padding = '16px 20px';
-            docContainer.style.margin = '0 auto';
+            docContainer.style.margin = '0';
             docContainer.style.backgroundColor = 'var(--pdf-paper)';
             docContainer.style.boxSizing = 'border-box';
 
@@ -2969,18 +3200,28 @@ select.input { padding-right: var(--space-xs); }
                 });
             });
 
-            const signaturesHtml = (m.signatures || []).map(s => {
+            // Firmas en tabla de 4 columnas (html2canvas dibuja mal el texto dentro de inline-block).
+            const sigCells = (m.signatures || []).map(s => {
                 const u = getUserById(s.userId);
                 const isSigned = !!s.signed;
                 return `
-                    <div style="display:inline-block; width:23%; margin:0 1% 8px 0; padding:6px 8px; border:1px solid var(${isSigned ? '--pdf-ok-line' : '--pdf-warn-line'}); background:var(${isSigned ? '--pdf-ok-bg' : '--pdf-warn-bg'}); border-radius:6px; vertical-align:top; box-sizing:border-box;">
-                        <div style="font-size:10px; font-weight:600; color:var(--pdf-ink); word-break:break-word;">${esc(u.name)}</div>
-                        <div style="font-size:9px; color:var(--pdf-ink-3); text-transform:capitalize;">${esc(u.role)}</div>
-                        <div style="font-size:9px; font-weight:600; margin-top:2px; color:var(${isSigned ? '--pdf-ok-ink' : '--pdf-warn-ink'});">
-                            ${isSigned ? '✓ Firmado (' + esc(s.signedAt) + ')' : '◷ Pendiente'}
+                    <td style="width:25%; padding:4px; vertical-align:top;">
+                        <div style="padding:6px 8px; border:1px solid var(${isSigned ? '--pdf-ok-line' : '--pdf-warn-line'}); background:var(${isSigned ? '--pdf-ok-bg' : '--pdf-warn-bg'}); border-radius:6px;">
+                            <div style="font-size:10px; font-weight:600; color:var(--pdf-ink);">${esc(u.name)}</div>
+                            <div style="font-size:9px; color:var(--pdf-ink-3);">${esc(u.role.charAt(0).toUpperCase() + u.role.slice(1))}</div>
+                            <div style="font-size:9px; font-weight:600; margin-top:2px; color:var(${isSigned ? '--pdf-ok-ink' : '--pdf-warn-ink'});">
+                                ${isSigned ? 'Firmado (' + esc(s.signedAt) + ')' : 'Pendiente de firma'}
+                            </div>
                         </div>
-                    </div>`;
-            }).join('');
+                    </td>`;
+            });
+            let sigRows = '';
+            for (let i = 0; i < sigCells.length; i += 4) {
+                const row = sigCells.slice(i, i + 4);
+                while (row.length < 4) row.push('<td style="width:25%; padding:4px;"></td>');
+                sigRows += `<tr style="page-break-inside:avoid; break-inside:avoid;">${row.join('')}</tr>`;
+            }
+            const signaturesHtml = `<table style="width:100%; table-layout:fixed; border-collapse:collapse; margin:0 -4px;">${sigRows}</table>`;
 
             const th = 'border:1px solid var(--pdf-accent); padding:7px 8px; text-align:left; font-weight:600;';
             docContainer.innerHTML = `
@@ -2988,7 +3229,7 @@ select.input { padding-right: var(--space-xs); }
                     <table style="width:100%; border-collapse:collapse; border-bottom:3px solid var(--pdf-accent); margin-bottom:12px;">
                         <tr>
                             <td style="width:170px; padding:0 12px 10px 0; vertical-align:middle;">
-                                <div style="width:155px; height:96px; overflow:hidden;">${getInapewmaLogoSVG('', false)}</div>
+                                ${logoData ? `<img src="data:image/png;base64,${logoData}" width="150" height="93" alt="Logo INAPEWMA" style="display:block; width:150px; height:93px;">` : ''}
                             </td>
                             <td style="padding:0 0 10px 0; vertical-align:middle; text-align:right;">
                                 <div style="font-size:10px; font-weight:600; color:var(--pdf-accent); letter-spacing:1px;">CEIA INAPEWMA CORONEL</div>
@@ -3035,9 +3276,11 @@ select.input { padding-right: var(--space-xs); }
                 </div>`;
 
             wrapper.classList.remove('hidden');
+            document.documentElement.classList.add('is-exporting-pdf');
 
             const cleanupAndNotify = (msg, type) => {
                 wrapper.classList.add('hidden');
+                document.documentElement.classList.remove('is-exporting-pdf');
                 showToast(msg, type);
             };
 
@@ -3046,25 +3289,102 @@ select.input { padding-right: var(--space-xs); }
                     margin: [10, 10, 10, 10],
                     filename: `Acta_CEIA_INAPEWMA_${m.date}.pdf`,
                     image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true, logging: false, width: pageWidthPx, windowWidth: pageWidthPx, scrollX: 0, scrollY: 0 },
+                    html2canvas: { scale: 2, useCORS: true, logging: false, scrollX: 0, scrollY: 0 },
                     jsPDF: { unit: 'mm', format: 'letter', orientation: 'landscape' },
                     pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.page-break-inside-avoid'] }
                 };
-                requestAnimationFrame(() => {
-                    html2pdf()
-                        .set(opt)
-                        .from(docContainer)
-                        .save()
-                        .then(() => cleanupAndNotify('Acta y reporte descargados íntegramente en formato PDF.', 'success'))
-                        .catch((err) => {
-                            console.warn('Error generando PDF con html2pdf:', err);
-                            cleanupAndNotify('Abriendo vista de impresión para guardar como PDF.', 'info');
-                            window.print();
-                        });
+                return new Promise((resolve) => {
+                    // Breve espera para que el acta y el logo se dibujen antes de capturar
+                    // (setTimeout también avanza si la pestaña queda en segundo plano).
+                    setTimeout(() => {
+                        html2pdf()
+                            .set(opt)
+                            .from(docContainer)
+                            .toPdf()
+                            .get('pdf')
+                            .then((pdf) => {
+                                const blob = pdf.output('blob');
+                                pdf.save(opt.filename);
+                                cleanupAndNotify('Acta y reporte descargados íntegramente en formato PDF.', 'success');
+                                resolve(blob);
+                            })
+                            .catch((err) => {
+                                console.warn('Error generando PDF con html2pdf:', err);
+                                cleanupAndNotify('Abriendo vista de impresión para guardar como PDF.', 'info');
+                                window.print();
+                                resolve(null);
+                            });
+                    }, 80);
                 });
-            } else {
-                cleanupAndNotify('Abriendo vista de impresión para guardar como PDF.', 'info');
-                window.print();
+            }
+            cleanupAndNotify('Abriendo vista de impresión para guardar como PDF.', 'info');
+            window.print();
+            return Promise.resolve(null);
+        }
+
+        // =====================================================================
+        // CORREOS INSTITUCIONALES (enviados por Google Apps Script)
+        // =====================================================================
+        let logoPngCache = null;
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function getLogoPngBase64() {
+            if (logoPngCache) return logoPngCache;
+            const svg = getInapewmaLogoSVG('', false).replace('viewBox="0 0 300 185"', 'viewBox="0 0 300 185" width="600" height="370"');
+            const img = new Image();
+            img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            await img.decode();
+            const canvas = document.createElement('canvas');
+            canvas.width = 600;
+            canvas.height = 370;
+            canvas.getContext('2d').drawImage(img, 0, 0, 600, 370);
+            const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            logoPngCache = await blobToBase64(blob);
+            return logoPngCache;
+        }
+
+        function getAppUrl() {
+            return /^https:$/.test(location.protocol) ? location.origin + location.pathname : '';
+        }
+
+        function setEmailStatus(state, text) {
+            const el = document.getElementById('email-status');
+            el.dataset.state = state;
+            el.textContent = text;
+        }
+
+        /** Guarda los cambios pendientes en la hoja y luego pide al script que envíe el correo. */
+        async function sendInstitutionalEmail(kind, to, data, extra = {}) {
+            if (!appsScriptReady()) {
+                setEmailStatus('error', 'Correo no enviado: conecte Google Apps Script en «Guardado» para enviar correos reales.');
+                return false;
+            }
+            setEmailStatus('', 'Enviando correo…');
+            try {
+                await queueAppsScriptPush({});
+                if (pendingMutations.length > 0) throw new Error('No se pudo guardar en la hoja antes de enviar el correo.');
+                let logo = null;
+                try { logo = await getLogoPngBase64(); } catch (e) { logo = null; }
+                const res = await appsScriptCall(Object.assign({ action: 'sendMail', kind, to, data: Object.assign({ appUrl: getAppUrl() }, data), logo }, extra));
+                if (!res || !res.ok) throw new Error((res && res.error) || 'El script no pudo enviar el correo.');
+                setEmailStatus('ok', `Correo enviado a ${res.sent} destinatario(s).`);
+                showToast('Correo institucional enviado.', 'success');
+                return true;
+            } catch (err) {
+                const msg = /desconocida/i.test(err.message)
+                    ? 'El script de Google no tiene la versión con correos. Pegue el nuevo Code.gs y publique una nueva versión.'
+                    : err.message;
+                setEmailStatus('error', 'Correo no enviado: ' + msg);
+                showToast('No se pudo enviar el correo.', 'error');
+                return false;
             }
         }
 
