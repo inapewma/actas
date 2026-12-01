@@ -474,6 +474,41 @@ select.input { padding-right: var(--space-xs); }
 .task-input { display: flex; align-items: flex-start; gap: var(--space-2xs); }
 .actions-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
 
+/* Mis tareas: filtros, grupos por reunión y actas por firmar */
+.task-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+.task-toolbar .field { flex: 1 1 22rem; max-width: 34rem; }
+.sign-list { display: grid; gap: var(--space-sm); }
+.sign-list h3 { font-size: var(--text-xl); }
+.data tbody tr.group-row:hover { background: none; }
+.data .group-row th { padding: var(--space-lg) 0 var(--space-xs); border-bottom: 1px solid var(--color-rule-strong); text-align: left; white-space: normal; font-weight: 400; color: var(--color-ink); }
+.data tbody tr.group-row:first-child th { padding-top: var(--space-sm); }
+.group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.group-title { display: block; font-family: var(--font-title); font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.group-meta { display: block; font-size: var(--text-sm); color: var(--color-ink-3); }
+
+/* Historial: carpetas mensuales */
+.months { display: grid; }
+.month { border-top: 1px solid var(--color-rule); }
+.month:last-child { border-bottom: 1px solid var(--color-rule); }
+.month > summary {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm);
+    min-height: 60px; padding: var(--space-sm) var(--space-xs); cursor: pointer; list-style: none;
+    border-radius: var(--radius-sm); transition: background-color var(--dur-micro) var(--ease-out);
+}
+.month > summary::-webkit-details-marker { display: none; }
+.month > summary:hover { background: var(--color-paper-2); }
+.month > summary:focus-visible { outline-offset: -2px; }
+.month > summary > i:not(.chev) { font-size: var(--text-xl); color: var(--brand-yellow); width: 1.4em; text-align: center; }
+.month .folder-open, .month[open] .folder-closed { display: none; }
+.month[open] .folder-open { display: inline-block; }
+.month-name { font-family: var(--font-title); font-size: var(--text-xl); font-weight: 600; }
+.month-count { font-size: var(--text-sm); color: var(--color-ink-3); font-variant-numeric: tabular-nums; }
+.month-flags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.month .chev { margin-left: auto; color: var(--color-ink-3); transition: transform var(--dur-short) var(--ease-out); }
+.month[open] .chev { transform: rotate(180deg); }
+.month-body { padding: var(--space-xs) 0 var(--space-xl); }
+.card .cell-sub { margin-top: var(--space-sm); }
+
 /* Historial */
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
 .card {
@@ -608,6 +643,11 @@ select.input { padding-right: var(--space-xs); }
     .page-head .row { width: 100%; }
     .page-head .row .segmented { flex: 1; }
     .page-head .row .segmented button { flex: 1; }
+    .task-toolbar .segmented { width: 100%; }
+    .task-toolbar .segmented button { flex: 1; padding: 0 var(--space-2xs); }
+    .sign-list .notice .row { width: 100%; }
+    .sign-list .notice .row .btn { flex: 1; }
+    .month-flags { width: 100%; padding-left: calc(1.4em * 1.35 + var(--space-sm)); }
     .actions-bar .btn { width: 100%; white-space: normal; text-align: center; }
     .login-main { padding-bottom: calc(var(--space-xl) + env(safe-area-inset-bottom)); }
 }
@@ -890,22 +930,24 @@ select.input { padding-right: var(--space-xs); }
 
             <!-- ACCESO GENERAL 1: ÚLTIMA REUNIÓN Y MIS TAREAS -->
             <div id="user-tab-ultima" class="tab-content hidden stack" role="tabpanel">
-                <div id="user-acta-approval-banner"></div>
-
                 <div class="page-head">
                     <div>
-                        <span class="kicker">Última reunión desarrollada</span>
-                        <h2 id="user-latest-meeting-title">Cargando…</h2>
+                        <h2 id="user-latest-meeting-title">Mis tareas y actas</h2>
                         <p id="user-latest-meeting-meta" class="lede"></p>
                     </div>
-                    <div class="row">
-                        <div class="segmented" role="group" aria-label="Filtro de tareas">
-                            <button id="filter-btn-mine" type="button" aria-pressed="true" onclick="setUserTaskFilter('mine')">Mis tareas asignadas</button>
-                            <button id="filter-btn-all" type="button" aria-pressed="false" onclick="setUserTaskFilter('all')">Tareas generales</button>
-                        </div>
-                        <button id="user-download-latest-pdf" type="button" class="btn">
-                            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Acta PDF
-                        </button>
+                </div>
+
+                <div id="user-acta-approval-banner"></div>
+
+                <div class="task-toolbar">
+                    <div class="field">
+                        <label for="user-meeting-filter" class="label">Reunión</label>
+                        <select id="user-meeting-filter" class="input" onchange="setUserMeetingFilter(this.value)"></select>
+                    </div>
+                    <div class="segmented" role="group" aria-label="Filtro de tareas">
+                        <button id="filter-btn-pending" type="button" aria-pressed="true" onclick="setUserTaskFilter('pending')">Pendientes</button>
+                        <button id="filter-btn-mine" type="button" aria-pressed="false" onclick="setUserTaskFilter('mine')">Todas mis tareas</button>
+                        <button id="filter-btn-all" type="button" aria-pressed="false" onclick="setUserTaskFilter('all')">Tareas generales</button>
                     </div>
                 </div>
 
@@ -932,10 +974,10 @@ select.input { padding-right: var(--space-xs); }
                 <div class="page-head">
                     <div>
                         <h2>Historial de reuniones desarrolladas</h2>
-                        <p class="lede">Consulte los acuerdos tomados y descargue el acta oficial en PDF de cualquier sesión.</p>
+                        <p class="lede">Las reuniones se guardan en carpetas por mes. Abra una carpeta para ver sus acuerdos y descargar el acta oficial en PDF.</p>
                     </div>
                 </div>
-                <div id="meetings-history-grid" class="cards"></div>
+                <div id="meetings-history-grid" class="months"></div>
             </div>
 
         </main>
@@ -1201,7 +1243,9 @@ select.input { padding-right: var(--space-xs); }
 
         let currentUser = null;
         let currentTabId = null;
-        let userTaskFilter = 'mine';
+        let userTaskFilter = 'pending';
+        let userMeetingFilter = 'all';
+        let openHistoryMonths = null;
         let builderAgreements = [];
 
         const NON_DOCENTE_ROLES = ['psicopedagoga', 'administrativo', 'inspectora', 'directora'];
@@ -2111,9 +2155,19 @@ select.input { padding-right: var(--space-xs); }
             return { total: totalUnits, completed: completedUnits, overdue: overdueUnits, warning: warningUnits, ontrack: Math.max(0, totalUnits - completedUnits - overdueUnits - warningUnits), pct };
         }
 
+        // Orden de reuniones: fecha más reciente primero; el mismo día, la última registrada primero.
+        function meetingCreatedOrder(m) {
+            const n = Number(String(m.id || '').replace(/^m-/, ''));
+            return isNaN(n) ? 0 : n;
+        }
+
+        function sortMeetingsDesc(list) {
+            return [...(list || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)) || meetingCreatedOrder(b) - meetingCreatedOrder(a));
+        }
+
         function getLatestMeeting() {
             if (!appState.meetings || appState.meetings.length === 0) return null;
-            return [...appState.meetings].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+            return sortMeetingsDesc(appState.meetings)[0];
         }
 
         // =====================================================================
@@ -2370,7 +2424,7 @@ select.input { padding-right: var(--space-xs); }
                     { id: 'admin-tab-crear', label: 'Crear nueva reunión', short: 'Nueva', icon: 'fa-calendar-plus' }
                 ]
                 : [
-                    { id: 'user-tab-ultima', label: 'Última reunión y mis tareas', short: 'Mis tareas', icon: 'fa-list-check' },
+                    { id: 'user-tab-ultima', label: 'Mis tareas y actas', short: 'Mis tareas', icon: 'fa-list-check' },
                     { id: 'user-tab-historial', label: 'Historial de reuniones', short: 'Historial', icon: 'fa-folder-open' }
                 ];
 
@@ -2658,7 +2712,7 @@ select.input { padding-right: var(--space-xs); }
                 return;
             }
 
-            const sorted = [...appState.meetings].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const sorted = sortMeetingsDesc(appState.meetings);
             const meeting = sorted.find(m => m.id === selectedMeetingId) || sorted[0];
 
             selectorWrap.innerHTML = `
@@ -2928,95 +2982,152 @@ select.input { padding-right: var(--space-xs); }
         // =====================================================================
         function setUserTaskFilter(mode) {
             userTaskFilter = mode;
-            document.getElementById('filter-btn-mine').setAttribute('aria-pressed', mode === 'mine' ? 'true' : 'false');
-            document.getElementById('filter-btn-all').setAttribute('aria-pressed', mode === 'all' ? 'true' : 'false');
+            ['pending', 'mine', 'all'].forEach(m => {
+                document.getElementById(`filter-btn-${m}`).setAttribute('aria-pressed', mode === m ? 'true' : 'false');
+            });
             renderUserLatestMeeting();
         }
 
-        function renderUserLatestMeeting() {
-            const latest = getLatestMeeting();
+        function setUserMeetingFilter(value) {
+            userMeetingFilter = value;
+            renderUserLatestMeeting();
+        }
+
+        /** Tareas de una reunión asignadas al usuario (individuales o del grupo "Todos los docentes") que siguen pendientes para él. */
+        function getMyPendingTasks(meeting, user) {
+            const list = [];
+            (meeting.agreements || []).forEach(ag => (ag.tasks || []).forEach(t => {
+                if (isTaskAssignedToUser(t, user) && getTaskComplianceStatus(t, user.id).code !== 'completed') list.push(t);
+            }));
+            return list;
+        }
+
+        function getPendingSignatures(user) {
+            return sortMeetingsDesc(appState.meetings).filter(m => (m.signatures || []).some(s => s.userId === user.id && !s.signed));
+        }
+
+        function renderPendingActas() {
             const bannerEl = document.getElementById('user-acta-approval-banner');
-            const titleEl = document.getElementById('user-latest-meeting-title');
-            const metaEl = document.getElementById('user-latest-meeting-meta');
-            const tbody = document.getElementById('user-tasks-tbody');
-            const pdfBtn = document.getElementById('user-download-latest-pdf');
-
-            if (!latest) {
-                titleEl.textContent = 'Sin reuniones registradas';
-                metaEl.textContent = '';
-                bannerEl.innerHTML = '';
-                tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Cuando la dirección registre una reunión, sus tareas aparecerán aquí.</td></tr>';
-                pdfBtn.disabled = true;
-                return;
-            }
-
-            pdfBtn.disabled = false;
-            titleEl.textContent = latest.title;
-            metaEl.textContent = `${latest.type}, ${formatDateCL(latest.date)}`;
-            pdfBtn.onclick = () => exportMeetingToPDF(latest.id);
-
-            const sigRecord = (latest.signatures || []).find(s => s.userId === currentUser.id);
-            if (sigRecord && sigRecord.signed) {
-                bannerEl.innerHTML = `
+            const pending = getPendingSignatures(currentUser);
+            if (pending.length === 0) {
+                const anySigned = appState.meetings.some(m => (m.signatures || []).some(s => s.userId === currentUser.id));
+                bannerEl.innerHTML = anySigned ? `
                     <div class="notice notice-ok">
                         <div class="notice-body">
                             <i class="fa-solid fa-file-circle-check" aria-hidden="true"></i>
                             <div>
-                                <strong>Acta firmada: visto bueno otorgado</strong>
-                                <p>Registrado el <span class="num">${esc(sigRecord.signedAt)}</span></p>
+                                <strong>Actas al día</strong>
+                                <p>Ya otorgó su visto bueno a todas las actas de las reuniones a las que asistió.</p>
                             </div>
                         </div>
-                    </div>`;
-            } else if (sigRecord) {
-                bannerEl.innerHTML = `
-                    <div class="notice">
-                        <div class="notice-body">
-                            <i class="fa-solid fa-signature" aria-hidden="true"></i>
-                            <div>
-                                <strong>Acción requerida: visto bueno de acta pendiente</strong>
-                                <p>Revise los acuerdos de esta sesión y confirme su recepción digital.</p>
+                    </div>` : '';
+                return;
+            }
+            bannerEl.innerHTML = `
+                <section class="sign-list" aria-labelledby="sign-list-title">
+                    <h3 id="sign-list-title">${pending.length === 1 ? 'Tiene 1 acta por firmar' : `Tiene ${pending.length} actas por firmar`}</h3>
+                    ${pending.map(m => `
+                        <div class="notice">
+                            <div class="notice-body">
+                                <i class="fa-solid fa-signature" aria-hidden="true"></i>
+                                <div>
+                                    <strong>${esc(m.title)}</strong>
+                                    <p>${esc(m.type)}, <span class="num">${formatDateCL(m.date)}</span>. Revise los acuerdos y confirme su recepción digital.</p>
+                                </div>
                             </div>
-                        </div>
-                        <button type="button" onclick="approveMeetingActa('${latest.id}')" class="btn btn-primary">
-                            <i class="fa-solid fa-check" aria-hidden="true"></i> Dar visto bueno al acta
-                        </button>
-                    </div>`;
-            } else {
-                bannerEl.innerHTML = '';
+                            <div class="row">
+                                <button type="button" onclick="openMeetingDetailModal('${m.id}')" class="btn">Ver acuerdos</button>
+                                <button type="button" onclick="approveMeetingActa('${m.id}')" class="btn btn-primary">
+                                    <i class="fa-solid fa-check" aria-hidden="true"></i> Dar visto bueno
+                                </button>
+                            </div>
+                        </div>`).join('')}
+                </section>`;
+        }
+
+        function renderUserLatestMeeting() {
+            const metaEl = document.getElementById('user-latest-meeting-meta');
+            const tbody = document.getElementById('user-tasks-tbody');
+            const select = document.getElementById('user-meeting-filter');
+            const meetings = sortMeetingsDesc(appState.meetings);
+
+            renderPendingActas();
+
+            if (meetings.length === 0) {
+                metaEl.textContent = 'Aún no hay reuniones registradas.';
+                select.innerHTML = '<option value="all">Todas las reuniones</option>';
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Cuando la dirección registre una reunión, sus tareas aparecerán aquí.</td></tr>';
+                return;
             }
 
+            const pendingByMeeting = new Map(meetings.map(m => [m.id, getMyPendingTasks(m, currentUser).length]));
+            const totalPending = [...pendingByMeeting.values()].reduce((a, b) => a + b, 0);
+            const meetingsWithPending = [...pendingByMeeting.values()].filter(n => n > 0).length;
+            metaEl.textContent = totalPending === 0
+                ? 'No tiene tareas pendientes. Buen trabajo.'
+                : `Tiene ${totalPending} ${totalPending === 1 ? 'tarea pendiente' : 'tareas pendientes'} en ${meetingsWithPending} ${meetingsWithPending === 1 ? 'reunión' : 'reuniones'}.`;
+
+            if (userMeetingFilter !== 'all' && !meetings.some(m => m.id === userMeetingFilter)) userMeetingFilter = 'all';
+            select.innerHTML = '<option value="all">Todas las reuniones</option>' + meetings.map(m => {
+                const n = pendingByMeeting.get(m.id);
+                return `<option value="${m.id}">${formatDateCL(m.date)}, ${esc(m.title)}${n ? ` (${n} ${n === 1 ? 'pendiente' : 'pendientes'})` : ''}</option>`;
+            }).join('');
+            select.value = userMeetingFilter;
+
+            const scope = userMeetingFilter === 'all' ? meetings : meetings.filter(m => m.id === userMeetingFilter);
             let rows = '';
-            latest.agreements.forEach(ag => {
-                ag.tasks.forEach(t => {
-                    const assignedToMe = isTaskAssignedToUser(t, currentUser);
-                    if (userTaskFilter === 'mine' && !assignedToMe) return;
+            scope.forEach(meeting => {
+                let meetingRows = '';
+                meeting.agreements.forEach(ag => {
+                    ag.tasks.forEach(t => {
+                        const assignedToMe = isTaskAssignedToUser(t, currentUser);
+                        const status = getTaskComplianceStatus(t, assignedToMe ? currentUser.id : null);
+                        const isCompletedForUser = status.code === 'completed';
+                        if (userTaskFilter !== 'all' && !assignedToMe) return;
+                        if (userTaskFilter === 'pending' && isCompletedForUser) return;
 
-                    const resp = getUserById(t.responsibleId);
-                    const status = getTaskComplianceStatus(t, assignedToMe ? currentUser.id : null);
-                    const isCompletedForUser = status.code === 'completed';
-
-                    rows += `
-                        <tr>
-                            <td data-label="Acuerdo" class="cell-strong">${esc(ag.text)}</td>
-                            <td data-label="Tarea">${esc(t.description)}</td>
-                            <td data-label="Responsable"><span class="cell-strong ${assignedToMe ? 'cell-mine' : ''}">${esc(resp.name)}</span></td>
-                            <td data-label="Verificador" class="muted">${esc(t.verifier || '—')}</td>
-                            <td data-label="Plazo" class="num nowrap">${formatDateCL(t.deadline)}</td>
-                            <td data-label="Estado de cumplimiento">
-                                <span class="badge ${status.badgeClass}"><i class="fa-solid ${status.icon}" aria-hidden="true"></i> ${status.label}</span>
-                                <span class="cell-sub">${esc(status.subtext)}</span>
-                            </td>
-                            <td class="right">
-                                ${assignedToMe ? `
-                                    <button type="button" onclick="toggleUserTaskDone('${latest.id}', '${ag.id}', '${t.id}')" class="btn ${isCompletedForUser ? '' : 'btn-ok'}">
-                                        ${isCompletedForUser ? '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reabrir' : '<i class="fa-solid fa-check" aria-hidden="true"></i> Marcar al día'}
-                                    </button>` : '<span class="small muted">Solo lectura</span>'}
-                            </td>
-                        </tr>`;
+                        const resp = getUserById(t.responsibleId);
+                        meetingRows += `
+                            <tr>
+                                <td data-label="Acuerdo" class="cell-strong">${esc(ag.text)}</td>
+                                <td data-label="Tarea">${esc(t.description)}</td>
+                                <td data-label="Responsable"><span class="cell-strong ${assignedToMe ? 'cell-mine' : ''}">${esc(resp.name)}</span></td>
+                                <td data-label="Verificador" class="muted">${esc(t.verifier || '—')}</td>
+                                <td data-label="Plazo" class="num nowrap">${formatDateCL(t.deadline)}</td>
+                                <td data-label="Estado de cumplimiento">
+                                    <span class="badge ${status.badgeClass}"><i class="fa-solid ${status.icon}" aria-hidden="true"></i> ${status.label}</span>
+                                    <span class="cell-sub">${esc(status.subtext)}</span>
+                                </td>
+                                <td class="right">
+                                    ${assignedToMe ? `
+                                        <button type="button" onclick="toggleUserTaskDone('${meeting.id}', '${ag.id}', '${t.id}')" class="btn ${isCompletedForUser ? '' : 'btn-ok'}">
+                                            ${isCompletedForUser ? '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Reabrir' : '<i class="fa-solid fa-check" aria-hidden="true"></i> Marcar al día'}
+                                        </button>` : '<span class="small muted">Solo lectura</span>'}
+                                </td>
+                            </tr>`;
+                    });
                 });
+                if (!meetingRows) return;
+                rows += `
+                    <tr class="group-row">
+                        <th colspan="7" scope="rowgroup">
+                            <div class="group-head">
+                                <div>
+                                    <span class="group-title">${esc(meeting.title)}</span>
+                                    <span class="group-meta">${esc(meeting.type)}, <span class="num">${formatDateCL(meeting.date)}</span></span>
+                                </div>
+                                <button type="button" onclick="exportMeetingToPDF('${meeting.id}')" class="btn btn-ghost">
+                                    <i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Acta PDF
+                                </button>
+                            </div>
+                        </th>
+                    </tr>${meetingRows}`;
             });
 
-            tbody.innerHTML = rows || `<tr class="empty-row"><td colspan="7">No hay tareas bajo el filtro seleccionado.</td></tr>`;
+            const emptyText = userTaskFilter === 'pending'
+                ? 'No tiene tareas pendientes en esta selección.'
+                : 'No hay tareas bajo el filtro seleccionado.';
+            tbody.innerHTML = rows || `<tr class="empty-row"><td colspan="7">${emptyText}</td></tr>`;
         }
 
         function toggleUserTaskDone(meetingId, agreementId, taskId) {
@@ -3064,40 +3175,91 @@ select.input { padding-right: var(--space-xs); }
                 const sg = m && (m.signatures || []).find(x => x.userId === uid);
                 if (sg && !sg.signed) { sg.signed = true; sg.signedAt = signedAt; }
             });
-            renderUserLatestMeeting();
+            if (currentTabId) renderTab(currentTabId);
             showToast('Visto bueno registrado correctamente en el acta oficial.', 'success');
         }
 
         // =====================================================================
         // ACCESO GENERAL 2: HISTORIAL DE REUNIONES
         // =====================================================================
+        const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+        function monthLabel(key) {
+            const [y, m] = key.split('-').map(Number);
+            return `${MONTH_NAMES[(m || 1) - 1]} ${y}`;
+        }
+
+        function onHistoryMonthToggle(details) {
+            if (!openHistoryMonths) openHistoryMonths = new Set();
+            if (details.open) openHistoryMonths.add(details.dataset.month);
+            else openHistoryMonths.delete(details.dataset.month);
+        }
+
         function renderMeetingsHistory() {
             const grid = document.getElementById('meetings-history-grid');
-            const sorted = [...appState.meetings].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const sorted = sortMeetingsDesc(appState.meetings);
 
             if (sorted.length === 0) {
-                grid.innerHTML = '<p class="empty" style="grid-column:1 / -1">Aún no hay reuniones registradas.</p>';
+                grid.innerHTML = '<p class="empty">Aún no hay reuniones registradas.</p>';
                 return;
             }
 
-            grid.innerHTML = sorted.map(m => {
-                const metrics = getMeetingComplianceMetrics(m);
+            // Agrupa por mes (AAAA-MM), del más reciente al más antiguo.
+            const months = new Map();
+            sorted.forEach(m => {
+                const key = String(m.date || '').slice(0, 7) || 'sin-fecha';
+                if (!months.has(key)) months.set(key, []);
+                months.get(key).push(m);
+            });
+            // La primera vez se abre solo la carpeta del mes más reciente; luego se respeta lo que abrió el usuario.
+            if (!openHistoryMonths) openHistoryMonths = new Set([months.keys().next().value]);
+
+            grid.innerHTML = [...months.entries()].map(([key, list]) => {
+                const unsigned = currentUser ? list.filter(m => (m.signatures || []).some(s => s.userId === currentUser.id && !s.signed)).length : 0;
+                const pendingTasks = currentUser ? list.reduce((n, m) => n + getMyPendingTasks(m, currentUser).length, 0) : 0;
+                const flags = [
+                    unsigned ? `<span class="badge badge-warn">${unsigned} ${unsigned === 1 ? 'acta por firmar' : 'actas por firmar'}</span>` : '',
+                    pendingTasks ? `<span class="badge badge-neutral">${pendingTasks} ${pendingTasks === 1 ? 'tarea pendiente' : 'tareas pendientes'}</span>` : ''
+                ].join('');
                 return `
-                    <article class="card">
-                        <div>
-                            <div class="card-meta"><span class="type">${esc(m.type)}</span><span class="num">${formatDateCL(m.date)}</span></div>
-                            <h3>${esc(m.title)}</h3>
-                            <div class="meter-label"><span>Cumplimiento</span><span>${metrics.pct}%</span></div>
-                            <div class="meter"><span style="width:${metrics.pct}%"></span></div>
-                        </div>
-                        <div class="card-actions">
-                            <button type="button" onclick="openMeetingDetailModal('${m.id}')" class="btn">Ver acuerdos</button>
-                            <button type="button" onclick="exportMeetingToPDF('${m.id}')" class="btn btn-icon" title="Descargar acta PDF" aria-label="Descargar acta PDF de ${esc(m.title)}">
-                                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    </article>`;
+                    <details class="month" data-month="${key}" ${openHistoryMonths.has(key) ? 'open' : ''} ontoggle="onHistoryMonthToggle(this)">
+                        <summary>
+                            <i class="fa-solid fa-folder folder-closed" aria-hidden="true"></i>
+                            <i class="fa-solid fa-folder-open folder-open" aria-hidden="true"></i>
+                            <span class="month-name">${key === 'sin-fecha' ? 'Sin fecha' : monthLabel(key)}</span>
+                            <span class="month-count">${list.length} ${list.length === 1 ? 'reunión' : 'reuniones'}</span>
+                            <span class="month-flags">${flags}</span>
+                            <i class="fa-solid fa-chevron-down chev" aria-hidden="true"></i>
+                        </summary>
+                        <div class="month-body cards">${list.map(renderHistoryCard).join('')}</div>
+                    </details>`;
             }).join('');
+        }
+
+        function renderHistoryCard(m) {
+            const metrics = getMeetingComplianceMetrics(m);
+            const mySig = currentUser ? (m.signatures || []).find(s => s.userId === currentUser.id) : null;
+            const sigLine = !mySig ? ''
+                : mySig.signed
+                    ? `<span class="cell-sub"><i class="fa-solid fa-check-double" aria-hidden="true"></i> Visto bueno otorgado</span>`
+                    : `<span class="cell-sub warn-text"><i class="fa-solid fa-signature" aria-hidden="true"></i> Visto bueno pendiente</span>`;
+            return `
+                <article class="card">
+                    <div>
+                        <div class="card-meta"><span class="type">${esc(m.type)}</span><span class="num">${formatDateCL(m.date)}</span></div>
+                        <h3>${esc(m.title)}</h3>
+                        <div class="meter-label"><span>Cumplimiento</span><span>${metrics.pct}%</span></div>
+                        <div class="meter"><span style="width:${metrics.pct}%"></span></div>
+                        ${sigLine}
+                    </div>
+                    <div class="card-actions">
+                        <button type="button" onclick="openMeetingDetailModal('${m.id}')" class="btn">Ver acuerdos</button>
+                        ${mySig && !mySig.signed ? `<button type="button" onclick="approveMeetingActa('${m.id}')" class="btn btn-ok" title="Dar visto bueno al acta"><i class="fa-solid fa-check" aria-hidden="true"></i> Visto bueno</button>` : ''}
+                        <button type="button" onclick="exportMeetingToPDF('${m.id}')" class="btn btn-icon" title="Descargar acta PDF" aria-label="Descargar acta PDF de ${esc(m.title)}">
+                            <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </article>`;
         }
 
         function openMeetingDetailModal(meetingId) {

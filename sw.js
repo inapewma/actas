@@ -6,7 +6,7 @@
  * - Las llamadas a Google Apps Script y GitHub nunca se guardan: van siempre a la red.
  * Cambie VERSION cuando publique una versión nueva de index.html.
  */
-const VERSION = 'reuniones-v2';
+const VERSION = 'reuniones-v3';
 const APP_SHELL = [
   './',
   './index.html',
